@@ -47,6 +47,9 @@ app:
   functionality:
     automatic-approval-enabled: true # required for local E2E tests to be true (or needs adaption in Config#expectAutoApprovalOfTrustOnboardingSubmissions)
 
+registry:
+  trust-registry-data-uri: http://localhost:8390
+
 logging:
   level:
     io.confluent.kafka: WARN

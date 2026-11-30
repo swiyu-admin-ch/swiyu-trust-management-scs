@@ -12,8 +12,8 @@ ignore:
           jaxb-core and jaxb-runtime release. Pulled in transitively via
           spring-boot-starter-data-jpa > hibernate-core 7.4.13 > jaxb-runtime, which only unmarshals
           Hibernate's own mapping files, not attacker-controlled XML. Track the upstream fix.
-        expires: 2026-12-01T09:00:00.000Z
-        created: 2026-10-16T09:00:00.000Z
+        expires: 2026-12-11T09:00:00.000Z
+        created: 2026-11-27T09:00:00.000Z
   SNYK-JS-FLAT-22148819:
     - '*':
         reason: >-
@@ -22,6 +22,6 @@ ignore:
           webpack-merge. Reached only through the Angular build tooling
           (@angular-devkit/build-angular > webpack-merge), never shipped in the bundle.
           Track the upstream fix.
-        expires: 2026-12-01T09:00:00.000Z
-        created: 2026-11-03T09:00:00.000Z
+        expires: 2026-12-11T09:00:00.000Z
+        created: 2026-11-27T09:00:00.000Z
 patch: { }

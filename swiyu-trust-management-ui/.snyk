@@ -12,6 +12,6 @@ ignore:
           webpack-merge. Reached only through the Angular build tooling
           (@angular-devkit/build-angular > webpack-merge), never shipped in the bundle.
           Track the upstream fix.
-        expires: 2026-12-01T09:00:00.000Z
-        created: 2026-11-03T09:00:00.000Z
+        expires: 2026-12-11T09:00:00.000Z
+        created: 2026-11-27T09:00:00.000Z
 patch: { }

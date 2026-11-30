@@ -78,6 +78,9 @@ app:
             -----END EC PRIVATE KEY-----
 
 
+registry:
+  trust-registry-data-uri: https://trust-data-service-d.apps.p-szb-ros-shrd-npr-01.cloud.admin.ch
+
 core-business:
   core-business-service-internal-base-url: https://swiyu-core-business-service-d.apps.p-szb-ros-shrd-npr-01.cloud.admin.ch
   core-business-service-b2b-base-url: https://swiyu-core-business-service-d.apps.p-szb-ros-shrd-npr-01.cloud.admin.ch
