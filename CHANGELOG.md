@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 5.7.5
+
+### Changed
+
+- Upgrade the jEAP Spring Boot parent from 41.44.0 to 41.45.0
+- Keep the postgresql 42.7.15 and commons-codec 1.23.0 overrides: the parent still manages 42.7.14 and
+  1.22.1
+- Keep the npm overrides: without them the UI scan reports 12 findings again (11 high, 1 critical) in undici,
+  webpack-dev-server, websocket-driver and open
+- Raise the websocket-driver override from 0.8.0 to 0.8.2 to fix three newly published high findings
+  (SNYK-JS-WEBSOCKETDRIVER-23188800, -23188803 and -23188815) reached via faye-websocket
+- Add a vite override to 7.3.8 to fix the newly published critical finding SNYK-JS-VITE-23188818 in
+  vite 7.3.7, pulled in by @angular/build
+- Re-scan the dependency trees, the UI dependency tree and the container image with Snyk: no open high or
+  critical findings. The unfixed jaxb-core XXE and flat findings stay ignored until 2026-12-11
+
 ## 5.7.4
 
 ### Changed
