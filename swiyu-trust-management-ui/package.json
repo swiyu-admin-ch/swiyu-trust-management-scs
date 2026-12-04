@@ -1,6 +1,6 @@
 {
   "name": "swiyu-trust-management-ui",
-  "version": "5.7.5",
+  "version": "5.7.6",
   "private": true,
   "scripts": {
     "build": "ng build",
@@ -84,18 +84,21 @@
     "@angular/build": {
       "undici": "^7.30.2"
     },
+    "axios": "^1.21.1",
     "basic-ftp": "^6.2.2",
+    "http-proxy-middleware": "^4.2.2",
+    "msgpackr": "^2.1.4",
     "node-gyp": {
       "undici": "^7.30.2"
     },
-    "msgpackr": "^2.1.4",
     "parse5": "^8.1.1",
+    "vite": "^7.3.8",
     "webpack-dev-server": {
       ".": "^5.2.7",
       "open": "^11.0.0"
     },
     "websocket-driver": "^0.8.2",
     "websocket-extensions": "^0.2.0",
-    "vite": "^7.3.8"
+    "ws": "^8.23.1"
   }
 }

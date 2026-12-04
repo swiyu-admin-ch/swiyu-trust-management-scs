@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 5.7.6
+
+### Changed
+
+- Upgrade the jEAP Spring Boot parent from 41.45.0 to 41.45.1
+- Keep the postgresql 42.7.15 and commons-codec 1.23.0 overrides: the parent still manages 42.7.14 and
+  1.22.1
+- Add npm overrides for axios 1.21.1, ws 8.23.1 and http-proxy-middleware 4.2.2 to fix the newly published
+  high findings SNYK-JS-AXIOS-23188833, SNYK-JS-WS-23188836 and SNYK-JS-HTTPPROXYMIDDLEWARE-23188842. They
+  are reached only through build and test tooling (openapi-generator-cli, webpack-dev-server, jsdom) and are
+  not part of the shipped bundle
+- Re-scan the dependency trees, the UI dependency tree and the container image with Snyk: no open high or
+  critical findings. The unfixed jaxb-core XXE and flat findings stay ignored until 2026-12-11
+
 ## 5.7.5
 
 ### Changed
