@@ -10,13 +10,13 @@
             from the dependencyManagement section
          -->
         <!-- see https://github.com/jeap-admin-ch/jeap-spring-boot-parent/blob/main/CHANGELOG.md -->
-        <version>41.45.1</version>
+        <version>42.0.0</version>
         <relativePath />
     </parent>
 
     <groupId>ch.admin.bj.swiyu</groupId>
     <artifactId>swiyu-trust-management-scs</artifactId>
-    <version>5.7.6-SNAPSHOT</version>
+    <version>5.7.7</version>
     <packaging>pom</packaging>
 
     <properties>
@@ -62,10 +62,6 @@
         <sonar-maven-plugin.version>5.9.0.7382</sonar-maven-plugin.version>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
-        <!-- CVE override: the parent chain manages postgresql 42.7.14, 42.7.15 fixes the
-             SQL injection and failing-open findings (SNYK-JAVA-ORGPOSTGRESQL-22911540,
-             -22922528, -22928030, -22946104, -22953403, -22957226, -22957227). -->
-        <postgresql.version>42.7.15</postgresql.version>
     </properties>
 
     <modules>
