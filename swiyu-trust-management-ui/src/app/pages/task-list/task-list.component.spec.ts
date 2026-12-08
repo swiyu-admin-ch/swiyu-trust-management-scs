@@ -2,7 +2,8 @@ import {provideHttpClient} from '@angular/common/http';
 import {provideZoneChangeDetection} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {provideRouter} from '@angular/router';
-import {provideTranslateService, TranslateService} from '@ngx-translate/core';
+import {TranslateService} from '@ngx-translate/core';
+import {provideObliqueTestingConfiguration} from '@oblique/oblique';
 import {of} from 'rxjs';
 import {TaskAction, TaskApi, TaskListItem, TaskStatus} from '../../api/generated';
 import {routes} from '../../app.routes';
@@ -30,7 +31,7 @@ describe('TaskListComponent deletion tasks', () => {
         provideZoneChangeDetection({eventCoalescing: true}),
         provideHttpClient(),
         provideRouter([]),
-        provideTranslateService(),
+        provideObliqueTestingConfiguration(),
         {provide: TaskApi, useValue: {getTasks}}
       ]
     }).compileComponents();

@@ -10,6 +10,7 @@ import {MatMenuModule} from '@angular/material/menu';
 import {MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatSortModule, Sort, SortDirection} from '@angular/material/sort';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {ActivatedRoute, ParamMap, Params, Router} from '@angular/router';
 import {_, TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObDocumentMetaService, ObENotificationType, ObNotificationService} from '@oblique/oblique';
@@ -60,6 +61,7 @@ const SORT_PROPERTY_BY_COLUMN: Record<string, string> = {
     MatButtonModule,
     MatIconModule,
     MatMenuModule,
+    MatTooltipModule,
     ObButtonDirective
   ]
 })

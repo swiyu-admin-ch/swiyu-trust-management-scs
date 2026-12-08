@@ -253,8 +253,8 @@ public class BusinessPartnerIdentityService {
     }
 
     /**
-     * A rejected renewal or voluntary profile change changes nothing. A rejected mandatory one costs the trust status
-     * only at the original expiry date, which the expiry job handles - not here.
+     * A rejected voluntary profile change changes nothing. A rejected mandatory profile change or renewal costs the
+     * trust status only at the original expiry date, which the expiry job handles - not here.
      */
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public void handleTrustOnboardingRejection(TrustOnboardingSubmissionDto submission) {
@@ -264,7 +264,7 @@ public class BusinessPartnerIdentityService {
                 submission.getPartnerId(),
                 submission.getType()
             );
-            case PROFILE_CHANGE_MANDATORY -> log.info(
+            case PROFILE_CHANGE_MANDATORY, RENEWAL -> log.info(
                 "Business partner identity {} keeps its validity until {} although trust onboarding submission {} of type {} was rejected - it loses the trust status at its original expiry date, not on rejection",
                 submission.getPartnerId(),
                 businessPartnerIdentityRepository
@@ -273,11 +273,6 @@ public class BusinessPartnerIdentityService {
                     .orElse(null),
                 submission.getId(),
                 submission.getType()
-            );
-            case RENEWAL -> throw new IllegalStateException(
-                "Renewal submission '%s' is approved automatically and must not be rejected".formatted(
-                    submission.getId()
-                )
             );
             default -> throw new IllegalStateException("Unexpected value: " + submission.getType());
         }

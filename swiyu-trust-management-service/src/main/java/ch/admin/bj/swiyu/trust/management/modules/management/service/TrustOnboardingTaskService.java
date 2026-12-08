@@ -139,10 +139,13 @@ public class TrustOnboardingTaskService {
         var task = getTrustOnboardingTask(taskId);
         validateActionAllowed(task, triggeredBy, APPROVE);
         var submissionId = task.getTrustOnboardingSubmissionId();
+        var trustOnboardingSubmissionDto = trustOnboardingSubmissionApi.getTrustOnboardingSubmission(submissionId);
+        // Never approve unsupported language codes, also for tasks created before the intake check
+        TrustOnboardingEntityNameValidator.validateAllowed(trustOnboardingSubmissionDto.getName());
+
         task.approve();
         taskRepository.save(task);
 
-        var trustOnboardingSubmissionDto = trustOnboardingSubmissionApi.getTrustOnboardingSubmission(submissionId);
         businessPartnerIdentityService.activate(
             businessPartnerIdentityService.handleTrustOnboardingApproval(trustOnboardingSubmissionDto)
         );
@@ -172,8 +175,29 @@ public class TrustOnboardingTaskService {
     public void reject(UUID taskId, RejectTaskActionDto request, String triggeredBy) {
         log.info("Task {} is rejected by {}", taskId.toString(), triggeredBy);
         var task = getTrustOnboardingTask(taskId);
-        var submissionId = task.getTrustOnboardingSubmissionId();
         validateActionAllowed(task, triggeredBy, REJECT);
+        rejectTask(task, request, triggeredBy);
+    }
+
+    /**
+     * Rejects a submission with unsupported language codes. Unlike {@link #reject}, this also rejects a renewal.
+     */
+    @Transactional
+    public void rejectUnsupportedEntityName(UUID taskId, String triggeredBy) {
+        log.info("Task {} is rejected for unsupported language codes by {}", taskId, triggeredBy);
+        rejectTask(
+            getTrustOnboardingTask(taskId),
+            new RejectTaskActionDto(
+                TrustOnboardingRejectReasonDto.INACCURATE_INFORMATION,
+                TrustOnboardingEntityNameValidator.UNSUPPORTED_LANGUAGE_MESSAGE,
+                "Automatic rejection by system - organisation name contains language codes outside the allowlist"
+            ),
+            triggeredBy
+        );
+    }
+
+    private void rejectTask(TrustOnboardingTask task, RejectTaskActionDto request, String triggeredBy) {
+        var submissionId = task.getTrustOnboardingSubmissionId();
         task.reject();
         taskRepository.save(task);
 

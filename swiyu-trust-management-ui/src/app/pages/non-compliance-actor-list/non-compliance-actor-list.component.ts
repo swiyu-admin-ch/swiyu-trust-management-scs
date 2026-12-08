@@ -9,6 +9,7 @@ import {MatInputModule} from '@angular/material/input';
 import {MatMenuModule} from '@angular/material/menu';
 import {MatPaginator, MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {RouterLink} from '@angular/router';
 import {_, TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObDocumentMetaService, ObENotificationType, ObNotificationService} from '@oblique/oblique';
@@ -38,6 +39,7 @@ interface FilterFormModel {
     MatIconModule,
     MatMenuModule,
     MatDialogModule,
+    MatTooltipModule,
     ObButtonDirective,
     RouterLink,
     NonComplianceReasonPipe

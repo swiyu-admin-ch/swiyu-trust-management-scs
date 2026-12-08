@@ -13,6 +13,7 @@ import {MatMenuModule} from '@angular/material/menu';
 import {MatPaginator, MatPaginatorModule, PageEvent} from '@angular/material/paginator';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {RouterLink} from '@angular/router';
 import {TranslateModule, TranslateService} from '@ngx-translate/core';
 import {ObButtonDirective, ObDatepickerModule, ObDocumentMetaService} from '@oblique/oblique';
@@ -57,6 +58,7 @@ interface FilterFormModel {
     ObDatepickerModule,
     MatMenuModule,
     MatIconModule,
+    MatTooltipModule,
     LocalizePipe,
     TaskStatusChipComponent,
     RouterLink

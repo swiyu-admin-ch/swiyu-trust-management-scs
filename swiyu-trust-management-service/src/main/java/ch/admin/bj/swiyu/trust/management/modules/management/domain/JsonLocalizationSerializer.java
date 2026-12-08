@@ -19,8 +19,8 @@ public class JsonLocalizationSerializer {
 
     /**
      * Example:
-     * toLocalizedClaims("entity_name", {"default": "Migros", "de-CH": "Migros", "fr-CH": "Migros(fr)"})
-     * returns {"entity_name": "Migros", "entity_name#de-CH": "Migros", "entity_name#fr-CH": "Migros(fr)"}.
+     * toLocalizedClaims("entity_name", {"default": "Example Organisation", "de-CH": "Example Organisation", "fr-CH": "Example Organisation(fr)"})
+     * returns {"entity_name": "Example Organisation", "entity_name#de-CH": "Example Organisation", "entity_name#fr-CH": "Example Organisation(fr)"}.
      */
     public static Map<String, String> toLocalizedClaims(String node, Map<String, String> values) {
         Map<String, String> map = new HashMap<>();

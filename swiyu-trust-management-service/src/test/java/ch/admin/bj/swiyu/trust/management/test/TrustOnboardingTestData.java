@@ -49,17 +49,17 @@ public class TrustOnboardingTestData {
             .name(
                 Map.of(
                     "default",
-                    "Migros",
+                    "Example Organisation",
                     "de-CH",
-                    "Migros(de)",
+                    "Example Organisation(de)",
                     "fr-CH",
-                    "Migros(fr)",
+                    "Example Organisation(fr)",
                     "it-CH",
-                    "Migros(it)",
-                    "en",
-                    "Migros(en)",
+                    "Example Organisation(it)",
+                    "en-CH",
+                    "Example Organisation(en)",
                     "rm-CH",
-                    "Migros(rm)"
+                    "Example Organisation(rm)"
                 )
             );
     }

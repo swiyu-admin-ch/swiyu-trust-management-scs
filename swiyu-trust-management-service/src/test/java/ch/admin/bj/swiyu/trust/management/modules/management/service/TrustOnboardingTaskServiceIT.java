@@ -41,6 +41,7 @@ import ch.admin.bj.swiyu.trust.management.test.*;
 import java.time.Instant;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -216,6 +217,41 @@ class TrustOnboardingTaskServiceIT {
         ).hasSize(2);
     }
 
+    /**
+     * Approval fails if the submission (the source of what gets signed) has unsupported language codes.
+     */
+    @Test
+    void approve_EntityNameWithUnsupportedLanguageCode_ThrowsAndSignsNothing() {
+        // given a task that was created while the submission still looked valid
+        var submission = trustOnboardingSubmissionDto();
+        this.trustOnboardingTaskService.createTask(submission, getCurrentUserName());
+        commit();
+        var task = repos.trustOnboardingTask.getTrustOnboardingTaskByTrustOnboardingSubmissionId(submission.getId());
+
+        // and a submission with an additional language code the reviewer UI does not render
+        var manipulatedSubmission = trustOnboardingSubmissionDto(submission.getId()).name(
+            Map.of("default", "Example Organisation", "de-CH", "Example Organisation", "DE", "Andere Organisation")
+        );
+        when(trustOnboardingSubmissionApi.getTrustOnboardingSubmission(submission.getId())).thenReturn(
+            manipulatedSubmission
+        );
+
+        // when
+        var exception = assertThrows(IllegalArgumentException.class, () ->
+            trustOnboardingTaskService.approve(
+                task.getId(),
+                new ApproveTaskActionDto("partner note", "internal note"),
+                "Timo Truster"
+            )
+        );
+
+        // then
+        assertThat(exception.getMessage()).isEqualTo(TrustOnboardingEntityNameValidator.UNSUPPORTED_LANGUAGE_MESSAGE);
+        assertThat(task.getStatus()).isEqualTo(TaskStatus.OPENED);
+        assertThat(repos.trustStatementPartnerLink.findAll()).isEmpty();
+        verify(outboxEventPublisher, never()).publishTrustOnboardingSucceededEvent(any());
+    }
+
     @Test
     void approveWithPreviousTrustOnboarding() {
         // given
@@ -323,8 +359,8 @@ class TrustOnboardingTaskServiceIT {
     }
 
     /**
-     * A rejected mandatory profile change costs the trust status only at the original expiry date (OB_FR_12.8,
-     * MUT_23), so the rejection itself leaves the identity active.
+     * A rejected mandatory profile change costs the trust status only at the original expiry date, so the rejection
+     * itself leaves the identity active.
      */
     @Test
     void reject_ProfileChangeMandatory_BusinessPartnerIdentityKeepsValidityUntilOriginalExpiry() {

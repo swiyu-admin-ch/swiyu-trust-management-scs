@@ -58,7 +58,7 @@ describe('NonComplianceDetailComponent', () => {
 
   it('should load actor when actorId is set', () => {
     const mockActor = getTestActor('a4a92559-21cc-4ed0-8053-d3c78bb5b5cd');
-    mockApi.getNonCompliantActor.mockReturnValue(of(mockActor));
+    mockApi.getNonCompliantActor.mockReturnValue(of(mockActor) as never);
 
     fixture.componentRef.setInput('actorId', 'a4a92559-21cc-4ed0-8053-d3c78bb5b5cd');
     fixture.detectChanges();
@@ -83,7 +83,7 @@ describe('NonComplianceDetailComponent', () => {
 
   it('should set the title to the actor identifier on success', () => {
     const mockActor = getTestActor('a4a92559-21cc-4ed0-8053-d3c78bb5b5cd');
-    mockApi.getNonCompliantActor.mockReturnValue(of(mockActor));
+    mockApi.getNonCompliantActor.mockReturnValue(of(mockActor) as never);
 
     fixture.componentRef.setInput('actorId', 'a4a92559-21cc-4ed0-8053-d3c78bb5b5cd');
     fixture.detectChanges();

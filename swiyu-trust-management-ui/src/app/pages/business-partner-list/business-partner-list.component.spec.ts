@@ -3,8 +3,8 @@ import {provideZoneChangeDetection} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {PageEvent} from '@angular/material/paginator';
 import {ActivatedRoute, convertToParamMap, ParamMap, Params, provideRouter, Router} from '@angular/router';
-import {provideTranslateService, TranslateService} from '@ngx-translate/core';
-import {ObENotificationType, ObNotificationService} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObENotificationType, ObNotificationService, provideObliqueTestingConfiguration} from '@oblique/oblique';
 import {BehaviorSubject, of, throwError} from 'rxjs';
 import {BusinessPartnerViewApi} from '../../api/generated';
 import {BusinessPartnerListComponent} from './business-partner-list.component';
@@ -45,7 +45,7 @@ describe('BusinessPartnerListComponent', () => {
         provideZoneChangeDetection({eventCoalescing: true}),
         provideHttpClient(),
         provideRouter([]),
-        provideTranslateService(),
+        provideObliqueTestingConfiguration(),
         {provide: BusinessPartnerViewApi, useValue: mockApi},
         {provide: ObNotificationService, useValue: mockNotificationService},
         {provide: ActivatedRoute, useValue: {queryParamMap: queryParamMap$.asObservable()}}
@@ -140,7 +140,7 @@ describe('BusinessPartnerListComponent', () => {
   });
 
   it('shows the empty state when there are no results', () => {
-    mockApi.getBusinessPartnerViews.mockReturnValue(of({content: [], page: {totalElements: 0}}));
+    mockApi.getBusinessPartnerViews.mockReturnValue(of({content: [], page: {totalElements: 0}}) as never);
 
     navigateTo({search: 'nothing'});
     fixture.detectChanges();

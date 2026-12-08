@@ -50,7 +50,14 @@
       <th *matHeaderCellDef mat-header-cell scope="col">{{ "nonCompliance.list.header.actions" | translate }}</th>
       <td *matCellDef="let actor" class="action-cell" mat-cell>
         <div class="actions sw-flex-right">
-          <button [matMenuTriggerFor]="menu" mat-icon-button obButton="secondary" data-cy="nonComplianceActorActions">
+          <button
+            [matMenuTriggerFor]="menu"
+            mat-icon-button
+            obButton="secondary"
+            data-cy="nonComplianceActorActions"
+            [matTooltip]="'app.actions.more' | translate"
+            [attr.aria-label]="'app.actions.more' | translate"
+          >
             <mat-icon svgIcon="show-more_vertical"></mat-icon>
           </button>
           <mat-menu #menu="matMenu">
@@ -64,6 +71,8 @@
             mat-icon-button
             obButton="secondary"
             data-cy="openNonCompliantActor"
+            [matTooltip]="'app.actions.open-details' | translate"
+            [attr.aria-label]="'app.actions.open-details' | translate"
           >
             <mat-icon svgIcon="chevron_right"></mat-icon>
           </button>

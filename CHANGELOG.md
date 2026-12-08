@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 5.7.10
+
+### Changed
+
+- fixed ui build warnings and errors (were flodding build logs)
+
+## 5.7.9
+
+### Fixed
+
+- Reject trust onboarding submissions whose organisation name contains a language code outside `default`,
+  `de-CH`, `fr-CH`, `it-CH`, `en-CH` and `rm-CH` with the predefined partner note, and never approve them
+  automatically either. This also rejects a renewal, which keeps the identity valid until its old expiry date
+- Block approving a trust onboarding task whose submission carries such a language code, so no name outside
+  the allowlist can be signed into the idTS
+
+## 5.7.8
+
+### Changed
+
+- Upgrade the jEAP Spring Boot parent from 42.0.0 to 42.2.0
+- Update openfeign querydsl from 7.7 to 7.8 and override classgraph to 5.0.3 (SNYK-JAVA-IOGITHUBCLASSGRAPH-23787338)
+- Update the npm overrides: undici 7.30.4 (@angular/build, node-gyp) and 8.14.1 (jsdom), vite 7.3.8, domutils 4.1.0,
+  postcss-selector-parser 7.1.8, msgpackr 2.1.4, http-proxy-middleware 4.2.2, websocket-driver 0.8.3, ws 8.23.1,
+  axios 1.21.1, websocket-extensions 0.2.0 and webpack-dev-server 5.2.7; drop the basic-ftp and parse5 overrides
+- Update @openapitools/openapi-generator-cli from 2.42.0 to 2.43.0 (basic-ftp findings)
+- Add a 14-day Snyk ignore for SNYK-JS-OPEN-22112123; renew the jaxb-core XXE and flat ignores to 2026-12-21
+
 ## 5.7.7
 
 ### Changed
@@ -68,7 +96,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Status list publication loads only the status list indices of the revoked statements instead of hydrating every statement of the list with its jsonb details, and looks them up through a covering index on (status_list_metadata_id, status)
+- Status list publication loads only the status list indices of the revoked statements instead of hydrating every
+  statement of the list with its jsonb details, and looks them up through a covering index on (status_list_metadata_id,
+  status)
 
 ## 5.7.2
 
@@ -104,28 +134,53 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Approve due delete-business-partner tasks with a job and order the deletion in the core business service: `HardDeleteBusinessPartnerJob` runs hourly and approves every `OPENED` task whose `hardDeleteDueAt` has passed, so the waiting period is never cut short
-- `DeleteBusinessPartnerTaskService.approve` transitions the task to `ACCEPTED`, writes the `BUSINESS_PARTNER_DELETE_ACCEPTED` domain event, publishes `TASK_APPROVED` and queues the `TiHardDeleteBusinessPartnerCommand` in the transactional outbox - all in one transaction, so a failed approval leaves the task open
-- The command names the person who requested the deletion as its audit trigger (audit user id from the task, identity provider from the configured authorization server), not the job that runs it
-- Before approving, the partner is checked against the local projection: if it is gone or its `hardDeleteAllowed` was revoked, the task stays `OPENED` and is retried on the next run instead of ordering a deletion the core business service would refuse
-- `TaskFilterDto.hardDeleteDueUntil` lets `TaskService` select delete-business-partner tasks that are due for auto-approval; an instant instead of a date so tasks due later the same day are not approved early
-- Devops endpoint `POST api/v2/devops/business-partners/{partnerId}/approve-deletion` approves the partner's latest delete request immediately, so end-to-end tests and ops do not have to wait out the configured hard-delete delay. Only the waiting period is skipped: a partner not cleared for deletion in the local projection is still refused (`400 PARTNER_NOT_CLEARED_FOR_DELETION`), the endpoint is gated by `EIDARTFE_1571` like the rest of the offboarding flow, and requires the existing `EDITOR` role
-- Conflicting task status transitions now answer `409 Conflict` instead of `500`, for every task type: approving an already accepted or rejected task, or rejecting a closed one, no longer looks like a server error (`TaskStatusTransitionException`)
+- Approve due delete-business-partner tasks with a job and order the deletion in the core business service:
+  `HardDeleteBusinessPartnerJob` runs hourly and approves every `OPENED` task whose `hardDeleteDueAt` has passed, so the
+  waiting period is never cut short
+- `DeleteBusinessPartnerTaskService.approve` transitions the task to `ACCEPTED`, writes the
+  `BUSINESS_PARTNER_DELETE_ACCEPTED` domain event, publishes `TASK_APPROVED` and queues the
+  `TiHardDeleteBusinessPartnerCommand` in the transactional outbox - all in one transaction, so a failed approval leaves
+  the task open
+- The command names the person who requested the deletion as its audit trigger (audit user id from the task, identity
+  provider from the configured authorization server), not the job that runs it
+- Before approving, the partner is checked against the local projection: if it is gone or its `hardDeleteAllowed` was
+  revoked, the task stays `OPENED` and is retried on the next run instead of ordering a deletion the core business
+  service would refuse
+- `TaskFilterDto.hardDeleteDueUntil` lets `TaskService` select delete-business-partner tasks that are due for
+  auto-approval; an instant instead of a date so tasks due later the same day are not approved early
+- Devops endpoint `POST api/v2/devops/business-partners/{partnerId}/approve-deletion` approves the partner's latest
+  delete request immediately, so end-to-end tests and ops do not have to wait out the configured hard-delete delay. Only
+  the waiting period is skipped: a partner not cleared for deletion in the local projection is still refused
+  (`400 PARTNER_NOT_CLEARED_FOR_DELETION`), the endpoint is gated by `EIDARTFE_1571` like the rest of the offboarding
+  flow, and requires the existing `EDITOR` role
+- Conflicting task status transitions now answer `409 Conflict` instead of `500`, for every task type: approving an
+  already accepted or rejected task, or rejecting a closed one, no longer looks like a server error
+  (`TaskStatusTransitionException`)
 
 ## 5.6.0
 
 ### Added
 
-- Consume `TiBusinessPartnerHardDeletedEvent`: after the core business service has deleted a business partner, TMS removes all of its data across the management and the registry database. The projection is synchronised first (a 404 removes it) and the offboarding aborts if the partner still exists, so an out-of-order event cannot delete a live partner's data
-- Delete the partner's trust statements via `TrustStatementService.hardDeleteByPartnerId`: statements are deactivated (issuer revoke for V1, registry and status list for V2), their public copies are removed from the registry database, and the management rows become `STATEMENT_TOMBSTONE` rows without subject and details. Keeping the row preserves the status list position, so the next status list publication still revokes it
-- Delete the partner's VC schemas, non-compliant actor rows, protected issuance and verification authorizations, tasks and local event log, and the business partner identity last. Every aggregate is deleted in its own transaction and idempotently, so a redelivered event finishes a partial run
-- Publish the `VC_SCHEMA_DELETED` and `BUSINESS_PARTNER_IDENTITY_DELETED` audit records before the corresponding rows are removed; statements keep using `TRUST_STATEMENT_DEACTIVATED`
+- Consume `TiBusinessPartnerHardDeletedEvent`: after the core business service has deleted a business partner, TMS
+  removes all of its data across the management and the registry database. The projection is synchronised first (a 404
+  removes it) and the offboarding aborts if the partner still exists, so an out-of-order event cannot delete a live
+  partner's data
+- Delete the partner's trust statements via `TrustStatementService.hardDeleteByPartnerId`: statements are deactivated
+  (issuer revoke for V1, registry and status list for V2), their public copies are removed from the registry database,
+  and the management rows become `STATEMENT_TOMBSTONE` rows without subject and details. Keeping the row preserves the
+  status list position, so the next status list publication still revokes it
+- Delete the partner's VC schemas, non-compliant actor rows, protected issuance and verification authorizations, tasks
+  and local event log, and the business partner identity last. Every aggregate is deleted in its own transaction and
+  idempotently, so a redelivered event finishes a partial run
+- Publish the `VC_SCHEMA_DELETED` and `BUSINESS_PARTNER_IDENTITY_DELETED` audit records before the corresponding rows
+  are removed; statements keep using `TRUST_STATEMENT_DEACTIVATED`
 - Republish the non-compliance list asynchronously after the partner's actors are deleted
 
 ### Changed
 
 - `trust_statement.details` is nullable now, because a tombstone carries no partner data
-- Add indices on the partner columns used by the hard delete (`trust_statement`, `task`, `domain_event_log`, `vc_schema_partner_link`, `non_compliant_actor`)
+- Add indices on the partner columns used by the hard delete (`trust_statement`, `task`, `domain_event_log`,
+  `vc_schema_partner_link`, `non_compliant_actor`)
 
 ## 5.5.2
 
@@ -220,20 +275,35 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Keep the business partner identity data that a re-verification does not carry: a renewal no longer clears `isRegisteredInCommercialRegister`, and only proof-of-possessions in state `VALID` become trusted identifiers
-- A rejected mandatory profile change no longer deactivates the identity on the day of the decision - the organization keeps its trust status until the original expiry date
-- An identity that expires today is deactivated today instead of on the following day: the expiry query compared a midnight-aligned `validUntil` against midnight of the current day, so it skipped exactly the boundary case
-- The demo identities take their expiry date from the demo data instead of computing it as "activated ten days ago plus three years", which silently overrode it. The two partners that exist to demo a re-verification asked for an identity expiring in 30 days and got one with almost three years left, so the state those flows are demoed in never existed on any stage
-- Resolved the Sonar findings: dropped the unused `toTaskType` in `DemoDataMapper`, whose last caller went away in `EID-6891`, and reduced two assertion lambdas to a single possibly throwing invocation
+- Keep the business partner identity data that a re-verification does not carry: a renewal no longer clears
+  `isRegisteredInCommercialRegister`, and only proof-of-possessions in state `VALID` become trusted identifiers
+- A rejected mandatory profile change no longer deactivates the identity on the day of the decision - the organization
+  keeps its trust status until the original expiry date
+- An identity that expires today is deactivated today instead of on the following day: the expiry query compared a
+  midnight-aligned `validUntil` against midnight of the current day, so it skipped exactly the boundary case
+- The demo identities take their expiry date from the demo data instead of computing it as "activated ten days ago plus
+  three years", which silently overrode it. The two partners that exist to demo a re-verification asked for an identity
+  expiring in 30 days and got one with almost three years left, so the state those flows are demoed in never existed on
+  any stage
+- Resolved the Sonar findings: dropped the unused `toTaskType` in `DemoDataMapper`, whose last caller went away in
+  `EID-6891`, and reduced two assertion lambdas to a single possibly throwing invocation
 
 ### Added
 
-- Cover the automatic approval of a renewal while `automaticApprovalEnabled` is off - the configuration every stage except the integration stages runs with
-- Show the submission type in the trust onboarding task details as the typed `TrustOnboardingTaskType` (`REGISTRATION`, `PROFILE_CHANGE`, `RENEWAL`), so a reviewer sees which flow they are deciding on - a rejection has a different effect per type
-- Cover that a rejected voluntary profile change leaves organisation name and UID untouched (`OB_FR_12.9`), and that an expired identity has its trust statements revoked once the original expiry date has passed
-- Cover the deactivation of an identity whose validity runs out today, and the still-working manual deactivation, on persisted identities with really issued trust statements instead of on a mocked service call
-- Cover that a deactivation revokes the trust statements of its own identity only - a second trusted partner keeps its statements, which no previous test could show because only one partner existed in each of them
-- Cover the consequence of a rejected mandatory profile change as one chain instead of as separate steps: reject, identity stays active with an unchanged `validUntil`, the original expiry date passes, the expiry mechanism deactivates it, its trust statements are revoked
+- Cover the automatic approval of a renewal while `automaticApprovalEnabled` is off - the configuration every stage
+  except the integration stages runs with
+- Show the submission type in the trust onboarding task details as the typed `TrustOnboardingTaskType` (`REGISTRATION`,
+  `PROFILE_CHANGE`, `RENEWAL`), so a reviewer sees which flow they are deciding on - a rejection has a different effect
+  per type
+- Cover that a rejected voluntary profile change leaves organisation name and UID untouched (`OB_FR_12.9`), and that an
+  expired identity has its trust statements revoked once the original expiry date has passed
+- Cover the deactivation of an identity whose validity runs out today, and the still-working manual deactivation, on
+  persisted identities with really issued trust statements instead of on a mocked service call
+- Cover that a deactivation revokes the trust statements of its own identity only - a second trusted partner keeps its
+  statements, which no previous test could show because only one partner existed in each of them
+- Cover the consequence of a rejected mandatory profile change as one chain instead of as separate steps: reject,
+  identity stays active with an unchanged `validUntil`, the original expiry date passes, the expiry mechanism
+  deactivates it, its trust statements are revoked
 
 ## 5.3.11
 
@@ -244,14 +314,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Override `undici` to 7.30.2 (build tooling) and 8.12.4 (jsdom) to fix the new undici findings
-  SNYK-JS-UNDICI-22290988, SNYK-JS-UNDICI-22291066, SNYK-JS-UNDICI-22291127, SNYK-JS-UNDICI-22291102
-  (critical) and SNYK-JS-UNDICI-22370261
+  SNYK-JS-UNDICI-22290988, SNYK-JS-UNDICI-22291066, SNYK-JS-UNDICI-22291127, SNYK-JS-UNDICI-22291102 (critical) and
+  SNYK-JS-UNDICI-22370261
 
 ## 5.3.10
 
 ### Fixed
 
-- Drop the deprecated `contactPerson.address` from the GET trust onboarding submission consumer contract: EID-7244 turned the duplicated top-level address expectation into a `contactPerson` one, so the pact demanded a field the provider deprecated. The entity address stays expected at the top level
+- Drop the deprecated `contactPerson.address` from the GET trust onboarding submission consumer contract: EID-7244
+  turned the duplicated top-level address expectation into a `contactPerson` one, so the pact demanded a field the
+  provider deprecated. The entity address stays expected at the top level
 
 ## 5.3.9
 
@@ -267,7 +339,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Remove the obsolete npm overrides for `@angular-devkit/build-angular`, `handlebars` and `express`/`body-parser`: the current dependency graph resolves `@angular-devkit/build-angular` 21.2.29, `handlebars` 4.7.10 and `body-parser` 1.20.9 on its own. The `basic-ftp` and `webpack-dev-server`/`open` overrides remain, because their transitive versions are still vulnerable (SNYK-JS-BASICFTP-20419408, SNYK-JS-WEBPACKDEVSERVER-21431002, SNYK-JS-OPEN-22112123)
+- Remove the obsolete npm overrides for `@angular-devkit/build-angular`, `handlebars` and `express`/`body-parser`: the
+  current dependency graph resolves `@angular-devkit/build-angular` 21.2.29, `handlebars` 4.7.10 and `body-parser`
+  1.20.9 on its own. The `basic-ftp` and `webpack-dev-server`/`open` overrides remain, because their transitive versions
+  are still vulnerable (SNYK-JS-BASICFTP-20419408, SNYK-JS-WEBPACKDEVSERVER-21431002, SNYK-JS-OPEN-22112123)
 
 ## 5.3.7
 
@@ -277,80 +352,116 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Ignore SNYK-JS-FLAT-22148819 for 14 days: no fixed `flat` release exists for the `flat ^5.0.2` range required by `webpack-merge` 6.0.1
+- Ignore SNYK-JS-FLAT-22148819 for 14 days: no fixed `flat` release exists for the `flat ^5.0.2` range required by
+  `webpack-merge` 6.0.1
 
 ## 5.3.6
 
 ### Fixed
 
-- Show the correct off-canvas panel title: it was resolved once during bootstrap with `instant()`, before the translations were loaded, and only followed the task sidepanel service, so the delete business partner panel displayed the raw key `app.trust-onboarding-task.sidepanel.submit`; it is now resolved reactively from both panel services and follows a language switch
-- Translate the ten German reject reasons, which still carried their enum names, and replace the French and Italian sidepanel strings that described their field instead of labelling it
+- Show the correct off-canvas panel title: it was resolved once during bootstrap with `instant()`, before the
+  translations were loaded, and only followed the task sidepanel service, so the delete business partner panel displayed
+  the raw key `app.trust-onboarding-task.sidepanel.submit`; it is now resolved reactively from both panel services and
+  follows a language switch
+- Translate the ten German reject reasons, which still carried their enum names, and replace the French and Italian
+  sidepanel strings that described their field instead of labelling it
 
 ## 5.3.5
 
 ### Changed
 
-- Read the trust onboarding correspondence language from `contactPerson.correspondingLanguage` instead of the deprecated top-level field of the core business service submission; remove that field from the client API spec and no longer expect it in the consumer contract (prerequisite for its removal in EID-6624); tolerate a submission without a contact person
+- Read the trust onboarding correspondence language from `contactPerson.correspondingLanguage` instead of the deprecated
+  top-level field of the core business service submission; remove that field from the client API spec and no longer
+  expect it in the consumer contract (prerequisite for its removal in EID-6624); tolerate a submission without a contact
+  person
 
 ## 5.3.4
 
 ### Fixed
 
-- Pin `@angular-devkit/build-angular` 21.2.29 with an npm override: it is only installed as a peer dependency of `@angular-builders/jest` and stayed on 21.2.25, which carried its own `@angular/build` 21.2.25 with `undici` 7.29.1 and `vite` 7.3.6 (SNYK-JS-UNDICI-21181005/-21181009/-21181011/-21181013/-21181015/-21181017/-21181019/-21185768, SNYK-JS-VITE-21282024)
-- Override `open` 11 and `body-parser` 1.20.9 inside `webpack-dev-server`, which still resolved the vulnerable `open` 10.2.0 and `express` 4 > `body-parser` 1.20.8 (SNYK-JS-OPEN-22112123, SNYK-JS-BODYPARSER-21431495)
+- Pin `@angular-devkit/build-angular` 21.2.29 with an npm override: it is only installed as a peer dependency of
+  `@angular-builders/jest` and stayed on 21.2.25, which carried its own `@angular/build` 21.2.25 with `undici` 7.29.1
+  and `vite` 7.3.6 (SNYK-JS-UNDICI-21181005/-21181009/-21181011/-21181013/-21181015/-21181017/-21181019/-21185768,
+  SNYK-JS-VITE-21282024)
+- Override `open` 11 and `body-parser` 1.20.9 inside `webpack-dev-server`, which still resolved the vulnerable `open`
+  10.2.0 and `express` 4 > `body-parser` 1.20.8 (SNYK-JS-OPEN-22112123, SNYK-JS-BODYPARSER-21431495)
 
 ## 5.3.2
 
 ### Changed
 
-- Upgrade the jEAP Spring Boot parent from 41.28.0 to 41.29.1 and remove the obsolete Jackson overrides: the parent now manages Jackson 2.22.4 / 3.2.4
-- Remove the obsolete npm override for follow-redirects from the UI and keep the basic-ftp override, which is still required (SNYK-JS-BASICFTP-20419408)
+- Upgrade the jEAP Spring Boot parent from 41.28.0 to 41.29.1 and remove the obsolete Jackson overrides: the parent now
+  manages Jackson 2.22.4 / 3.2.4
+- Remove the obsolete npm override for follow-redirects from the UI and keep the basic-ftp override, which is still
+  required (SNYK-JS-BASICFTP-20419408)
 
 ### Fixed
 
-- Fix the open high and critical findings in the UI development dependencies: upgrade the Angular build tooling to `@angular/build` / `@angular/cli` / `@angular-devkit/core` 21.2.29 and `prettier-eslint` 17, and pin `handlebars` 4.7.10 and `webpack-dev-server` 5.2.7 (SNYK-JS-HANDLEBARS-20557395, SNYK-JS-HANDLEBARS-20574183, SNYK-JS-WEBPACKDEVSERVER-21431002, SNYK-JS-MINIMATCH-15309438/-15353387/-15353389)
-- Ignore SNYK-JS-URIJS-19963963 and SNYK-JS-HTTPCACHESEMANTICS-19964064/-19964068 for 14 days: no fixed release exists (uri-js 4.4.1 is the latest; http-cache-semantics is only replaced by the Angular CLI 22 major upgrade)
+- Fix the open high and critical findings in the UI development dependencies: upgrade the Angular build tooling to
+  `@angular/build` / `@angular/cli` / `@angular-devkit/core` 21.2.29 and `prettier-eslint` 17, and pin `handlebars`
+  4.7.10 and `webpack-dev-server` 5.2.7 (SNYK-JS-HANDLEBARS-20557395, SNYK-JS-HANDLEBARS-20574183,
+  SNYK-JS-WEBPACKDEVSERVER-21431002, SNYK-JS-MINIMATCH-15309438/-15353387/-15353389)
+- Ignore SNYK-JS-URIJS-19963963 and SNYK-JS-HTTPCACHESEMANTICS-19964064/-19964068 for 14 days: no fixed release exists
+  (uri-js 4.4.1 is the latest; http-cache-semantics is only replaced by the Angular CLI 22 major upgrade)
 
 ## 5.3.1
 
 ### Changed
 
-- Move the reject validation of the task sidepanel into its own method, so `validate()` stays below the cognitive complexity Sonar allows
-- Build the request outside the `assertThatThrownBy` lambdas of `DeleteBusinessPartnerTaskServiceIT`, so only the call under test can throw
-- Use the unnamed pattern `_` for the delete-business-partner branch of `TaskMapper.toSubmissionId`, which never reads its binding
+- Move the reject validation of the task sidepanel into its own method, so `validate()` stays below the cognitive
+  complexity Sonar allows
+- Build the request outside the `assertThatThrownBy` lambdas of `DeleteBusinessPartnerTaskServiceIT`, so only the call
+  under test can throw
+- Use the unnamed pattern `_` for the delete-business-partner branch of `TaskMapper.toSubmissionId`, which never reads
+  its binding
 
 ## 5.3.0
 
 ### Added
 
-- Add business partner deletion requests behind the feature toggle `FEATURES_EIDARTFE_1571_COMPLETE_BP_OFFBOARDING`, with a required reason, irreversibility confirmation and configurable waiting period. Creation checks the synced eligibility flag and rejects duplicate open requests.
-- Add a deletion-task detail page showing the persistent deletion deadline and history. Open requests can be rejected with an internal note from the detail page or task list; manual approval is unavailable.
-- Display the configured waiting period in the confirmation, translate the eligibility errors and support filtering the task list by deletion requests. Automatic execution is handled by the separate hard-delete job.
-- Guarantee a single pending deletion request per partner with a partial unique index, so two editors requesting a deletion at the same time cannot both pass the duplicate check.
-- Add `FeaturesProperties` for the Jira numbered feature toggles, separate from the `app.functionality` flags that are part of the product, and expose them to the frontend as `AppConfig.featureToggles` - the same split as in swiyu-core-business-service and swiyu-ecosystem-portal-scs.
+- Add business partner deletion requests behind the feature toggle `FEATURES_EIDARTFE_1571_COMPLETE_BP_OFFBOARDING`,
+  with a required reason, irreversibility confirmation and configurable waiting period. Creation checks the synced
+  eligibility flag and rejects duplicate open requests.
+- Add a deletion-task detail page showing the persistent deletion deadline and history. Open requests can be rejected
+  with an internal note from the detail page or task list; manual approval is unavailable.
+- Display the configured waiting period in the confirmation, translate the eligibility errors and support filtering the
+  task list by deletion requests. Automatic execution is handled by the separate hard-delete job.
+- Guarantee a single pending deletion request per partner with a partial unique index, so two editors requesting a
+  deletion at the same time cannot both pass the duplicate check.
+- Add `FeaturesProperties` for the Jira numbered feature toggles, separate from the `app.functionality` flags that are
+  part of the product, and expose them to the frontend as `AppConfig.featureToggles` - the same split as in
+  swiyu-core-business-service and swiyu-ecosystem-portal-scs.
 
 ### Changed
 
-- Log every domain event written by `DomainEventService` as `log.info`, so the event history is visible without querying `domain_event_log`.
-- Take the partner name of a deletion task from the core business service projection as a single string instead of looking up the localized name of the partner identity; `DeleteBusinessPartnerTask.partnerName` is a plain string now.
+- Log every domain event written by `DomainEventService` as `log.info`, so the event history is visible without querying
+  `domain_event_log`.
+- Take the partner name of a deletion task from the core business service projection as a single string instead of
+  looking up the localized name of the partner identity; `DeleteBusinessPartnerTask.partnerName` is a plain string now.
 
 ## 5.2.4
 
 ### Changed
 
-- Upgrade the jEAP Spring Boot parent from 41.23.0 to 41.28.0 and remove the obsolete Tomcat, PostgreSQL, Guava and snappy-java overrides: the parent now manages Tomcat 11.0.27, PostgreSQL 42.7.14, Guava 33.7.2-jre and snappy-java 1.1.10.12
+- Upgrade the jEAP Spring Boot parent from 41.23.0 to 41.28.0 and remove the obsolete Tomcat, PostgreSQL, Guava and
+  snappy-java overrides: the parent now manages Tomcat 11.0.27, PostgreSQL 42.7.14, Guava 33.7.2-jre and snappy-java
+  1.1.10.12
 
 ### Fixed
 
-- Override Jackson to 2.22.4 / 3.2.4 to fix the critical deserialization findings SNYK-JAVA-COMFASTERXMLJACKSONCORE-21761837 and SNYK-JAVA-TOOLSJACKSONCORE-21761838
+- Override Jackson to 2.22.4 / 3.2.4 to fix the critical deserialization findings
+  SNYK-JAVA-COMFASTERXMLJACKSONCORE-21761837 and SNYK-JAVA-TOOLSJACKSONCORE-21761838
 - Override follow-redirects to 1.16.2 in the UI to fix Snyk high severity finding SNYK-JS-FOLLOWREDIRECTS-21762031
-- Ignore Snyk high severity finding SNYK-JS-PICOMATCH-21248802 (ReDoS, CVE-2026-112366) for 14 days; no fixed picomatch release exists yet, the vulnerable code is still present in the latest 4.0.7
+- Ignore Snyk high severity finding SNYK-JS-PICOMATCH-21248802 (ReDoS, CVE-2026-112366) for 14 days; no fixed picomatch
+  release exists yet, the vulnerable code is still present in the latest 4.0.7
 
 ## 5.2.3
 
 ### Fixed
 
-- Override the embedded Tomcat to 11.0.27 to fix six Snyk findings on Tomcat 11.0.25 (four critical and two high, including CVE-2026-101356 and CVE-2026-101296); 11.0.26 was no longer sufficient; reduce the npm overrides to basic-ftp, which is still reachable from production dependencies (CVE-2026-102990)
+- Override the embedded Tomcat to 11.0.27 to fix six Snyk findings on Tomcat 11.0.25 (four critical and two high,
+  including CVE-2026-101356 and CVE-2026-101296); 11.0.26 was no longer sufficient; reduce the npm overrides to
+  basic-ftp, which is still reachable from production dependencies (CVE-2026-102990)
 
 ## 5.2.2
 
@@ -368,7 +479,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Handle business partner identity state for `PROFILE_CHANGE_MANDATORY`, `PROFILE_CHANGE_VOLUNTARY` and `RENEWAL` trust onboarding submissions and approve renewals automatically
+- Handle business partner identity state for `PROFILE_CHANGE_MANDATORY`, `PROFILE_CHANGE_VOLUNTARY` and `RENEWAL` trust
+  onboarding submissions and approve renewals automatically
 
 ## 5.1.4
 
@@ -380,9 +492,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Restore the `undici` override to `^7.30.1` to close two critical and six high Snyk findings (SNYK-JS-UNDICI-21181005, -21181009, -21181011, -21181013, -21181015, -21181017, -21181019, -21185768). 5.1.1 dropped the override as "no longer reported", but `@angular/build` pins undici to exactly 7.29.1 and all eight findings need 7.30.1 on the 7.x line
-- Override `vite` to `^7.3.7` to fix Snyk high severity finding SNYK-JS-VITE-21282024 (arbitrary command injection), pulled in transitively via `@angular-devkit/build-angular` > `@angular/build`, which pins vite 7.3.6
-- Override `launch-editor` to `^2.14.2` to fix Snyk high severity finding SNYK-JS-LAUNCHEDITOR-21282025 (arbitrary command injection), pulled in transitively via `@angular-devkit/build-angular` > `webpack-dev-server`
+- Restore the `undici` override to `^7.30.1` to close two critical and six high Snyk findings (SNYK-JS-UNDICI-21181005,
+  -21181009, -21181011, -21181013, -21181015, -21181017, -21181019, -21185768). 5.1.1 dropped the override as "no longer
+  reported", but `@angular/build` pins undici to exactly 7.29.1 and all eight findings need 7.30.1 on the 7.x line
+- Override `vite` to `^7.3.7` to fix Snyk high severity finding SNYK-JS-VITE-21282024 (arbitrary command injection),
+  pulled in transitively via `@angular-devkit/build-angular` > `@angular/build`, which pins vite 7.3.6
+- Override `launch-editor` to `^2.14.2` to fix Snyk high severity finding SNYK-JS-LAUNCHEDITOR-21282025 (arbitrary
+  command injection), pulled in transitively via `@angular-devkit/build-angular` > `webpack-dev-server`
 
 ## 5.1.2
 
@@ -394,19 +510,25 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Add the business partner view: a read-only join of the partner identity with the partner projection from the core business service, a paginated `/ui-api/v1/business-partner-view/` endpoint that searches by partner id and partner name, and the partner list page in the UI which keeps page, sorting and search in the browser url
+- Add the business partner view: a read-only join of the partner identity with the partner projection from the core
+  business service, a paginated `/ui-api/v1/business-partner-view/` endpoint that searches by partner id and partner
+  name, and the partner list page in the UI which keeps page, sorting and search in the browser url
 
 ## 5.1.1
 
 ### Changed
 
 - Upgrade the jEAP Spring Boot parent to 41.22.0
-- Update `@openapitools/openapi-generator-cli` to 2.42.0 and `concurrently` to 10.0.6: the newer `concurrently` manages `shell-quote` 1.12.0, which fixes Snyk critical severity finding SNYK-JS-SHELLQUOTE-20250993 (command injection), previously remediated by the removed `shell-quote` override
-- Remove the obsolete npm overrides for `undici`, `compression`, `proxy-addr`, `shell-quote`, `piscina` and `qs`: their Snyk findings are no longer reported after the dependency updates
+- Update `@openapitools/openapi-generator-cli` to 2.42.0 and `concurrently` to 10.0.6: the newer `concurrently` manages
+  `shell-quote` 1.12.0, which fixes Snyk critical severity finding SNYK-JS-SHELLQUOTE-20250993 (command injection),
+  previously remediated by the removed `shell-quote` override
+- Remove the obsolete npm overrides for `undici`, `compression`, `proxy-addr`, `shell-quote`, `piscina` and `qs`: their
+  Snyk findings are no longer reported after the dependency updates
 
 ### Fixed
 
-- Override snappy-java to 1.1.10.10 to fix Snyk high severity finding SNYK-JAVA-ORGXERIALSNAPPY-19778376 (out-of-bounds write), pulled in transitively via `org.apache.kafka:kafka-clients`
+- Override snappy-java to 1.1.10.10 to fix Snyk high severity finding SNYK-JAVA-ORGXERIALSNAPPY-19778376 (out-of-bounds
+  write), pulled in transitively via `org.apache.kafka:kafka-clients`
 
 ## 5.0.4
 
@@ -420,13 +542,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Ignore Snyk high severity finding SNYK-JS-PICOMATCH-21248802 (CVE-2026-112366, regular expression denial of service) in `swiyu-trust-management-ui/.snyk` until 2026-11-09. There is no patched picomatch release (4.0.7 is the latest and is affected) and the `@angular-devkit/build-angular` 22.x upgrade Snyk suggests pins picomatch 4.0.7 as well. picomatch is a build-time-only transitive dependency and is not shipped to production
+- Ignore Snyk high severity finding SNYK-JS-PICOMATCH-21248802 (CVE-2026-112366, regular expression denial of service)
+  in `swiyu-trust-management-ui/.snyk` until 2026-11-09. There is no patched picomatch release (4.0.7 is the latest and
+  is affected) and the `@angular-devkit/build-angular` 22.x upgrade Snyk suggests pins picomatch 4.0.7 as well.
+  picomatch is a build-time-only transitive dependency and is not shipped to production
 
 ## 5.0.2
 
 ### Fixed
 
-- Override undici to 7.30.1 to fix Snyk high severity finding (cross-origin redirect cache poisoning / uncaught exception on malicious content encodings), pulled in transitively via `@angular/build` and `@angular-devkit/build-angular`
+- Override undici to 7.30.1 to fix Snyk high severity finding (cross-origin redirect cache poisoning / uncaught
+  exception on malicious content encodings), pulled in transitively via `@angular/build` and
+  `@angular-devkit/build-angular`
 
 ## 5.0.1
 
@@ -492,8 +619,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Override Tomcat to 11.0.26 to fix Snyk critical severity finding SNYK-JAVA-ORGAPACHETOMCATEMBED-20552494 (
-  authentication bypass by alternate name)
+- Override Tomcat to 11.0.26 to fix Snyk critical severity finding SNYK-JAVA-ORGAPACHETOMCATEMBED-20552494
+  (authentication bypass by alternate name)
 
 ## 4.2.3
 

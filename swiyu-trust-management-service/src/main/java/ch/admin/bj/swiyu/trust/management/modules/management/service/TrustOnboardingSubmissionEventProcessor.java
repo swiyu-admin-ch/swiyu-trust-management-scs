@@ -39,6 +39,11 @@ public class TrustOnboardingSubmissionEventProcessor {
                 event.getPayload().getTrustOnboardingSubmissionId()
             );
             var taskId = this.taskService.createOrResubmitTask(trustOnboardingSubmission, getCurrentUserName());
+            if (!TrustOnboardingEntityNameValidator.isAllowed(trustOnboardingSubmission.getName())) {
+                // An organisation name with unsupported language codes must never be approved
+                this.taskService.rejectUnsupportedEntityName(taskId, getCurrentUserName());
+                return;
+            }
             automaticApproval(trustOnboardingSubmission).ifPresent(approval ->
                 this.taskService.approve(taskId, approval, getCurrentUserName())
             );

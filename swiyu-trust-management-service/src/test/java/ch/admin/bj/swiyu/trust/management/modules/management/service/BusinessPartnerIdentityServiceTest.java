@@ -174,11 +174,14 @@ class BusinessPartnerIdentityServiceTest {
     }
 
     /**
-     * A rejected mandatory profile change keeps the trust status until the original expiry date (OB_FR_12.8, MUT_23),
-     * so the rejection itself must not deactivate the identity.
+     * A rejected mandatory profile change or renewal keeps the trust status until the original expiry date, so the
+     * rejection itself must not deactivate the identity.
      */
-    @Test
-    void handleTrustOnboardingRejection_profileChangeMandatory_keepsIdentityActiveUntilOriginalExpiry() {
+    @ParameterizedTest
+    @EnumSource(value = TrustOnboardingSubmissionDto.TypeEnum.class, names = { "PROFILE_CHANGE_MANDATORY", "RENEWAL" })
+    void handleTrustOnboardingRejection_keepsIdentityActiveUntilOriginalExpiry(
+        TrustOnboardingSubmissionDto.TypeEnum type
+    ) {
         var bpi = BusinessPartnerIdentityTestData.newDefaultBusinessPartnerIdentity(
             BusinessPartnerIdentityStatus.ACTIVE
         );
@@ -186,9 +189,7 @@ class BusinessPartnerIdentityServiceTest {
         var validUntilBefore = bpi.getValidUntil();
         when(businessPartnerIdentityRepository.findById(bpi.getId())).thenReturn(Optional.of(bpi));
 
-        businessPartnerIdentityService.handleTrustOnboardingRejection(
-            rejectedSubmission(bpi.getId(), TrustOnboardingSubmissionDto.TypeEnum.PROFILE_CHANGE_MANDATORY)
-        );
+        businessPartnerIdentityService.handleTrustOnboardingRejection(rejectedSubmission(bpi.getId(), type));
 
         assertThat(bpi.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.ACTIVE);
         assertThat(bpi.getValidUntil()).isEqualTo(validUntilBefore);
@@ -203,16 +204,6 @@ class BusinessPartnerIdentityServiceTest {
     void handleTrustOnboardingRejection_shouldLeaveBpiUnchanged(TrustOnboardingSubmissionDto.TypeEnum type) {
         businessPartnerIdentityService.handleTrustOnboardingRejection(rejectedSubmission(UUID.randomUUID(), type));
 
-        verifyNoInteractions(businessPartnerIdentityRepository, outboxEventPublisher);
-    }
-
-    @Test
-    void handleTrustOnboardingRejection_renewal_shouldThrow() {
-        var submission = rejectedSubmission(UUID.randomUUID(), TrustOnboardingSubmissionDto.TypeEnum.RENEWAL);
-
-        assertThatThrownBy(() ->
-            businessPartnerIdentityService.handleTrustOnboardingRejection(submission)
-        ).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(businessPartnerIdentityRepository, outboxEventPublisher);
     }
 

@@ -9,6 +9,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
 import {MatSelectModule} from '@angular/material/select';
 import {MatTableDataSource, MatTableModule} from '@angular/material/table';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {
   ObAlertComponent,
@@ -64,6 +65,7 @@ import {TaskStatusChipComponent} from '../../shared/task-status-chip/task-status
     RemoveWhitespacePipe,
     MatTableModule,
     MatPaginatorModule,
+    MatTooltipModule,
     DomainEventListComponent,
     TaskStatusChipComponent,
     ConcatI18nKey,

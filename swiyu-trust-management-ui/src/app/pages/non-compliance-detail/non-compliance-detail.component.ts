@@ -6,6 +6,7 @@ import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatMenu, MatMenuItem, MatMenuTrigger} from '@angular/material/menu';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {RouterLink} from '@angular/router';
 import {_, TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {
@@ -33,6 +34,7 @@ import {NonCompliantActor, NonCompliantActorApi} from '../../api/generated';
     MatMenuItem,
     MatMenuTrigger,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     RouterLink,
     DatePipe
   ],

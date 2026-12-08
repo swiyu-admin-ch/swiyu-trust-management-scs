@@ -1,4 +1,6 @@
 {
+  "app.actions.more": "Altre azioni",
+  "app.actions.open-details": "Apri i dettagli",
   "app.common.cancel": "Annulla",
   "app.common.reset": "Reimposta",
   "app.login": "Login",
@@ -38,6 +40,7 @@
   "app.protected-verification-request-task.zas-data.fields.organisationName.label": "Nome dell'organizzazione",
   "app.protected-verification-request-task.zas-data.fields.status.label": "Stato",
   "app.protected-verification-request-task.zas-data.load": "Carica dati ZAS",
+  "app.protected-verification-request-task.zas-data.refresh": "Aggiorna i dati ZAS",
   "app.protected-verification-request-task.zas-data.title": "Dati ZAS",
   "app.trust-add-did-task.alert.resource-not-found": "Attività con ID {{taskId}} non trovata.",
   "app.trust-add-did-task.fields.assignee.label": "Responsabile",

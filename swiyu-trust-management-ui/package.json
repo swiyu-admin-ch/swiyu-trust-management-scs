@@ -1,6 +1,6 @@
 {
   "name": "swiyu-trust-management-ui",
-  "version": "5.7.6",
+  "version": "5.7.10",
   "private": true,
   "scripts": {
     "build": "ng build",
@@ -32,7 +32,7 @@
     "@angular/router": "^21.2.25",
     "@ngx-translate/core": "^17.0.0",
     "@oblique/oblique": "^15.4.1",
-    "@openapitools/openapi-generator-cli": "^2.42.0",
+    "@openapitools/openapi-generator-cli": "^2.43.0",
     "@popperjs/core": "^2.11.8",
     "angular-oauth2-oidc": "^20.0.3",
     "js-cookie": "^3.0.8",
@@ -82,23 +82,27 @@
   },
   "overrides": {
     "@angular/build": {
-      "undici": "^7.30.2"
+      "undici": "^7.30.4",
+      "vite": "^7.3.8",
+      "domutils": "^4.1.0",
+      "css-select": "^7.0.0"
     },
     "axios": "^1.21.1",
-    "basic-ftp": "^6.2.2",
     "http-proxy-middleware": "^4.2.2",
+    "jsdom": {
+      "undici": "^8.14.1"
+    },
     "msgpackr": "^2.1.4",
     "node-gyp": {
-      "undici": "^7.30.2"
+      "undici": "^7.30.4"
     },
-    "parse5": "^8.1.1",
     "vite": "^7.3.8",
     "webpack-dev-server": {
-      ".": "^5.2.7",
-      "open": "^11.0.0"
+      ".": "^5.2.7"
     },
-    "websocket-driver": "^0.8.2",
+    "websocket-driver": "^0.8.3",
     "websocket-extensions": "^0.2.0",
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "postcss-selector-parser": "^7.1.8"
   }
 }

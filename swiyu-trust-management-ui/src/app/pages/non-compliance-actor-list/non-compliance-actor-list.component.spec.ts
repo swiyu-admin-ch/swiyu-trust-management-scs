@@ -3,8 +3,8 @@ import {provideZoneChangeDetection} from '@angular/core';
 import {ComponentFixture, fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {MatDialog} from '@angular/material/dialog';
 import {provideRouter, Router, UrlTree} from '@angular/router';
-import {provideTranslateService, TranslateService} from '@ngx-translate/core';
-import {ObENotificationType, ObNotificationService} from '@oblique/oblique';
+import {TranslateService} from '@ngx-translate/core';
+import {ObENotificationType, ObNotificationService, provideObliqueTestingConfiguration} from '@oblique/oblique';
 import {of, throwError} from 'rxjs';
 import {NonCompliantActorApi} from '../../api/generated';
 import {NonComplianceActorListComponent} from './non-compliance-actor-list.component';
@@ -44,7 +44,7 @@ describe('NonComplianceActorListComponent', () => {
         provideZoneChangeDetection({eventCoalescing: true}),
         provideHttpClient(),
         provideRouter([]),
-        provideTranslateService(),
+        provideObliqueTestingConfiguration(),
         {provide: NonCompliantActorApi, useValue: mockApi},
         {provide: ObNotificationService, useValue: mockNotificationService}
       ]
@@ -65,7 +65,7 @@ describe('NonComplianceActorListComponent', () => {
 
   it('links the add button to the create route', fakeAsync(() => {
     const router = TestBed.inject(Router);
-    const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+    const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
     const btn = fixture.nativeElement.querySelector('[data-cy="addNonCompliantActor"]');
     btn.click();
@@ -102,7 +102,7 @@ describe('NonComplianceActorListComponent', () => {
   });
 
   it('shows the empty state when there are no results', fakeAsync(() => {
-    mockApi.getNonCompliantActors.mockReturnValue(of({content: [], page: {totalElements: 0}}));
+    mockApi.getNonCompliantActors.mockReturnValue(of({content: [], page: {totalElements: 0}}) as never);
     component.filterForm.controls.did.setValue('nothing');
     tick(300);
     fixture.detectChanges();

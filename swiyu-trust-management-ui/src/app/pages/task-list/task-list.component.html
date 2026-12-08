@@ -128,7 +128,14 @@
       </th>
       <td *matCellDef="let task" class="action-cell" mat-cell>
         <div class="actions">
-          <button [matMenuTriggerFor]="menu" mat-icon-button obButton="secondary" data-cy="btn-context">
+          <button
+            [matMenuTriggerFor]="menu"
+            mat-icon-button
+            obButton="secondary"
+            data-cy="btn-context"
+            [matTooltip]="'app.actions.more' | translate"
+            [attr.aria-label]="'app.actions.more' | translate"
+          >
             <mat-icon svgIcon="show-more_vertical"></mat-icon>
           </button>
           <mat-menu #menu="matMenu">
@@ -167,7 +174,14 @@
               </button>
             }
           </mat-menu>
-          <button [routerLink]="detailRoute(task)" mat-icon-button obButton="secondary" data-cy="btn-detail">
+          <button
+            [routerLink]="detailRoute(task)"
+            mat-icon-button
+            obButton="secondary"
+            data-cy="btn-detail"
+            [matTooltip]="'app.actions.open-details' | translate"
+            [attr.aria-label]="'app.actions.open-details' | translate"
+          >
             <mat-icon svgIcon="chevron_right"></mat-icon>
           </button>
         </div>

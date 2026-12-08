@@ -17,7 +17,8 @@ import {
   TaskApi,
   TaskStatus,
   TrustOnboardingDocumentApi,
-  TrustOnboardingTask
+  TrustOnboardingTask,
+  TrustOnboardingTaskType
 } from '../../api/generated';
 import {TrustOnboardingTaskDetailComponent} from './trust-onboarding-task-detail.component';
 
@@ -232,6 +233,7 @@ function getTestTask(id: string): TrustOnboardingTask {
     submittedAt: '2025-08-18T00:00:00Z',
     dueAt: '2028-05-15T00:00:00Z',
     state: TaskStatus.Accepted,
+    taskType: TrustOnboardingTaskType.Registration,
     partnerType: PartnerType.GovernmentalInstitution,
     uid: undefined,
     correspondenceLanguage: CorrespondenceLanguage.DeCh,

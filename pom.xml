@@ -10,13 +10,13 @@
             from the dependencyManagement section
          -->
         <!-- see https://github.com/jeap-admin-ch/jeap-spring-boot-parent/blob/main/CHANGELOG.md -->
-        <version>42.0.0</version>
+        <version>42.2.0</version>
         <relativePath />
     </parent>
 
     <groupId>ch.admin.bj.swiyu</groupId>
     <artifactId>swiyu-trust-management-scs</artifactId>
-    <version>5.7.7</version>
+    <version>5.7.10-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <properties>
@@ -38,7 +38,7 @@
         <cleanthat.version>2.25</cleanthat.version>
         <prettier.version>3.8.1</prettier.version>
         <prettier-plugin-java.version>2.8.1</prettier-plugin-java.version>
-        <openfeign.querydsl.version>7.7</openfeign.querydsl.version>
+        <openfeign.querydsl.version>7.8</openfeign.querydsl.version>
         <!-- Sonar Rules -->
         <sonar.cpd.exclusions>
             **/*Dto.java
@@ -72,7 +72,7 @@
     <dependencyManagement>
         <dependencies>
             <!-- CVE-OVERRIDES Start -->
-            <!-- The jEAP parent 41.45.1 still manages commons-codec 1.22.1, which is affected by
+            <!-- The jEAP parent 42.2.0 still manages commons-codec 1.22.1, which is affected by
                  SNYK-JAVA-COMMONSCODEC-22391319 (high, improper neutralization of a NUL character).
                  1.23.0 is the first release that fixes it. Remove when the parent manages
                  commons-codec >= 1.23.0. -->
@@ -80,6 +80,14 @@
                 <groupId>commons-codec</groupId>
                 <artifactId>commons-codec</artifactId>
                 <version>1.23.0</version>
+            </dependency>
+            <!-- querydsl 7.8 (updated for SNYK-JAVA-IOGITHUBCLASSGRAPH-23787338) still manages
+                 classgraph 5.0.0, which is affected. 5.0.3 is the first fixed 5.x release.
+                 Remove when querydsl manages classgraph >= 5.0.3. -->
+            <dependency>
+                <groupId>io.github.classgraph</groupId>
+                <artifactId>classgraph</artifactId>
+                <version>5.0.3</version>
             </dependency>
             <!-- CVE-OVERRIDES End -->
         </dependencies>

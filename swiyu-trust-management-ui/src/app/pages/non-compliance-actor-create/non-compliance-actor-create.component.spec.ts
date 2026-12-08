@@ -224,7 +224,7 @@ describe('NonComplianceActorCreateComponent', () => {
 
   it('links the cancel button to the list route', fakeAsync(() => {
     const router = TestBed.inject(Router);
-    const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+    const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
     fixture.detectChanges();
     const btn = fixture.nativeElement.querySelector('[data-cy="cancelNonCompliantActor"]');
     btn.click();

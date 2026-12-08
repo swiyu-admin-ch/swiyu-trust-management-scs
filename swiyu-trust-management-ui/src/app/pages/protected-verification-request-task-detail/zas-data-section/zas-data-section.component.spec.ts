@@ -1,5 +1,6 @@
 import {provideHttpClient} from '@angular/common/http';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {provideObliqueTestingConfiguration} from '@oblique/oblique';
 import {of, throwError} from 'rxjs';
 import {TaskApi, ZasData} from '../../../api/generated';
 import {ZasDataSectionComponent} from './zas-data-section.component';
@@ -23,7 +24,7 @@ describe('ZasDataSectionComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [ZasDataSectionComponent],
-      providers: [provideHttpClient(), {provide: TaskApi, useValue: mockApi}]
+      providers: [provideHttpClient(), provideObliqueTestingConfiguration(), {provide: TaskApi, useValue: mockApi}]
     }).compileComponents();
 
     fixture = TestBed.createComponent(ZasDataSectionComponent);

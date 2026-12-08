@@ -58,7 +58,7 @@ describe('DeleteBusinessPartnerTaskDetailComponent', () => {
     component.reject();
     expect(reject).toHaveBeenCalledWith(task);
     api.getDeleteBusinessPartnerTask.mockReturnValue(
-      of({...task, state: TaskStatus.Rejected, allowedActions: new Set()})
+      of({...task, state: TaskStatus.Rejected, allowedActions: new Set()}) as never
     );
     panel.closePanel();
     fixture.detectChanges();
@@ -75,7 +75,7 @@ describe('DeleteBusinessPartnerTaskDetailComponent', () => {
     fixture.detectChanges();
     expect(component.notFound()).toBe(true);
     expect(component.task()).toBeNull();
-    api.getDeleteBusinessPartnerTask.mockReturnValue(of(task));
+    api.getDeleteBusinessPartnerTask.mockReturnValue(of(task) as never);
     fixture.componentRef.setInput('taskId', 'task-1');
     fixture.detectChanges();
     expect(component.notFound()).toBe(false);

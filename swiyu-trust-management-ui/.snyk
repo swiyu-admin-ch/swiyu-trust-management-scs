@@ -12,6 +12,18 @@ ignore:
           webpack-merge. Reached only through the Angular build tooling
           (@angular-devkit/build-angular > webpack-merge), never shipped in the bundle.
           Track the upstream fix.
-        expires: 2026-12-11T09:00:00.000Z
-        created: 2026-11-27T09:00:00.000Z
+        expires: 2026-12-21T09:00:00.000Z
+        created: 2026-12-07T09:00:00.000Z
+  SNYK-JS-OPEN-22112123:
+    - '*':
+        reason: >-
+          No compatible fix: open@11.0.0 (the fixed release) is rejected by
+          webpack-dev-server@5.2.7, which requires open@^10, and the override
+          cannot be reconciled by npm. Reached only via the Angular dev-server
+          tooling (@angular-devkit/build-angular > webpack-dev-server > open),
+          never shipped in the application bundle. The remaining fix is
+          webpack-dev-server 6, a major upgrade that is out of scope.
+          Track the upstream fix.
+        expires: 2026-12-21T09:00:00.000Z
+        created: 2026-12-07T09:00:00.000Z
 patch: { }

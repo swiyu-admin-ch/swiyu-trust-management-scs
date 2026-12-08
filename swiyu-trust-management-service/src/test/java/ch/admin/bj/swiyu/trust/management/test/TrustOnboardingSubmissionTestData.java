@@ -67,7 +67,7 @@ public class TrustOnboardingSubmissionTestData {
             "EntityFR",
             "it-CH",
             "EntityIT",
-            "en",
+            "en-CH",
             "EntityEN",
             "rm-CH",
             "EntityRM"

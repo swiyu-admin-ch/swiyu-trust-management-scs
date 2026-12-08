@@ -5,6 +5,8 @@ import static ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTes
 import static ch.admin.bj.swiyu.trust.management.test.TrustOnboardingTestData.trustOnboardingSubmissionDto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.admin.bit.jeap.security.test.WithJeapAuthenticationToken;
@@ -20,6 +22,7 @@ import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatem
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import ch.admin.bj.swiyu.trust.management.test.TestRepositories;
 import ch.admin.bj.swiyu.trust.management.test.TrustOnboardingTestData;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,5 +100,44 @@ class TrustOnboardingSubmissionEventProcessorRenewalIT {
         var renewed = testRepositories.businessPartnerIdentity.findById(bpi.getId()).orElseThrow();
         assertThat(renewed.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.ACTIVE);
         assertThat(renewed.getValidUntil()).isAfter(expiryBeforeRenewal).isEqualTo(today().plusYears(3).toInstant());
+    }
+
+    /**
+     * A renewal with unsupported language codes is rejected, nothing is signed and the identity keeps its old expiry.
+     */
+    @Test
+    @WithJeapAuthenticationToken(username = "test")
+    void whenRenewalHasUnsupportedLanguageCode_itIsRejectedAndNothingIsSigned() {
+        // given an active identity that is about to expire and a renewal with a smuggled language code
+        var bpi = testRepositories.businessPartnerIdentity.save(businessPartnerIdentityExpiringIn30Days());
+        var expiryBeforeRenewal = bpi.getValidUntil();
+
+        var event = TrustOnboardingTestData.tiTrustOnboardingSubmissionAcceptedEvent();
+        var submission = trustOnboardingSubmissionDto(event.getPayload().getTrustOnboardingSubmissionId())
+            .partnerId(bpi.getId())
+            .type(TrustOnboardingSubmissionDto.TypeEnum.RENEWAL)
+            .name(Map.of("default", "Example Organisation", "Fr-ch", "Fremde Organisation"));
+        when(
+            trustOnboardingSubmissionApi.getTrustOnboardingSubmission(
+                event.getPayload().getTrustOnboardingSubmissionId()
+            )
+        ).thenReturn(submission);
+
+        // when
+        trustOnboardingSubmissionEventProcessor.processTiTrustOnboardingSubmissionAcceptedEvent(event);
+
+        // then the task was rejected and nothing was signed
+        var task = trustOnboardingTaskRepository.getTrustOnboardingTaskByTrustOnboardingSubmissionId(
+            submission.getId()
+        );
+        assertThat(task).isNotNull();
+        assertThat(task.getStatus()).isEqualTo(TaskStatus.REJECTED);
+        verify(trustStatementService, never()).issueAndPublishIdentityV1TrustStatement(any(), any());
+        verify(trustStatementService, never()).issueAndPublishIdentityV2TrustStatement(any());
+
+        // and the identity stays active but was not renewed
+        var unchanged = testRepositories.businessPartnerIdentity.findById(bpi.getId()).orElseThrow();
+        assertThat(unchanged.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.ACTIVE);
+        assertThat(unchanged.getValidUntil()).isEqualTo(expiryBeforeRenewal);
     }
 }

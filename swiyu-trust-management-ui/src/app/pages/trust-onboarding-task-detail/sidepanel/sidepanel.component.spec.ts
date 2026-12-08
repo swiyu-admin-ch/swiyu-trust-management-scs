@@ -52,6 +52,17 @@ describe('SidepanelComponent', () => {
     fixture.detectChanges();
   });
 
+  // The validation-failure tests exercise submit()'s expected failure path, which the component logs via console.warn on purpose.
+  let consoleWarnSpy: jest.SpiedFunction<typeof console.warn>;
+
+  beforeEach(() => {
+    consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation(jest.fn());
+  });
+
+  afterEach(() => {
+    consoleWarnSpy.mockRestore();
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

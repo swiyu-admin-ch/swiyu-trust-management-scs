@@ -52,7 +52,14 @@
       <th *matHeaderCellDef mat-header-cell scope="col">{{ "businessPartner.list.header.actions" | translate }}</th>
       <td *matCellDef="let partner" class="action-cell" mat-cell>
         <div class="actions sw-flex-right">
-          <button [matMenuTriggerFor]="menu" mat-icon-button obButton="secondary" data-cy="businessPartnerActions">
+          <button
+            [matMenuTriggerFor]="menu"
+            mat-icon-button
+            obButton="secondary"
+            data-cy="businessPartnerActions"
+            [matTooltip]="'app.actions.more' | translate"
+            [attr.aria-label]="'app.actions.more' | translate"
+          >
             <mat-icon svgIcon="show-more_vertical"></mat-icon>
           </button>
           <mat-menu #menu="matMenu">

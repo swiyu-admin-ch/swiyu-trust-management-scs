@@ -2,6 +2,7 @@ import {Component, inject, input, output, signal} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {TranslatePipe} from '@ngx-translate/core';
 import {ObAlertComponent, ObButtonModule} from '@oblique/oblique';
 import {finalize, map, switchMap, take} from 'rxjs';
@@ -12,7 +13,15 @@ import {TaskApi, ZasData} from '../../../api/generated';
   standalone: true,
   templateUrl: './zas-data-section.component.html',
   styleUrl: './zas-data-section.component.scss',
-  imports: [TranslatePipe, MatButtonModule, ObButtonModule, MatIconModule, MatProgressSpinnerModule, ObAlertComponent]
+  imports: [
+    TranslatePipe,
+    MatButtonModule,
+    ObButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule,
+    ObAlertComponent
+  ]
 })
 export class ZasDataSectionComponent {
   private readonly api = inject(TaskApi);

@@ -6,14 +6,18 @@ import static org.mockito.Mockito.*;
 
 import ch.admin.bit.jeap.messaging.kafka.interceptor.JeapKafkaMessageCallback;
 import ch.admin.bit.jeap.security.test.WithJeapAuthenticationToken;
+import ch.admin.bj.swiyu.messagetype.ti.TiTrustOnboardingRejectedEvent;
 import ch.admin.bj.swiyu.messagetype.ti.TiTrustOnboardingSucceededEvent;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustOnboardingRejectReasonDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustStatementPartnerLinkDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingEntityNameValidator;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingSubmissionEventProcessor;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatementService;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import ch.admin.bj.swiyu.trust.management.test.TrustOnboardingTestData;
+import java.util.Map;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -91,5 +95,45 @@ class TrustOnboardingSubmissionEventProcessorAutomaticApprovalEnabledIT {
         assertThat(task).isNotNull();
         assertThat(task.getStatus()).isEqualTo(TaskStatus.ACCEPTED);
         assertThat(task.getTaskType()).isEqualTo(TaskType.REGISTRATION);
+    }
+
+    /**
+     * Unsupported language codes are rejected at intake, even though automatic approval is enabled.
+     */
+    @Test
+    @WithJeapAuthenticationToken(username = "test")
+    void whenAutomaticApprovalEnabled_entityNameHasUnsupportedLanguageCode_taskIsRejectedAndNothingIsSigned() {
+        // given a submission with an additional language code the reviewer UI does not render
+        var event = TrustOnboardingTestData.tiTrustOnboardingSubmissionAcceptedEvent();
+        var trustOnboardingSubmission = trustOnboardingSubmissionDto(
+            event.getPayload().getTrustOnboardingSubmissionId()
+        ).name(Map.of("default", "Example Organisation", "de-CH", "Example Organisation", "DE", "Andere Organisation"));
+        when(
+            trustOnboardingSubmissionApi.getTrustOnboardingSubmission(
+                event.getPayload().getTrustOnboardingSubmissionId()
+            )
+        ).thenReturn(trustOnboardingSubmission);
+
+        // when
+        trustOnboardingSubmissionEventProcessor.processTiTrustOnboardingSubmissionAcceptedEvent(event);
+
+        // then the submission is rejected with the predefined partner note
+        TrustOnboardingTask task = trustOnboardingTaskRepository.getTrustOnboardingTaskByTrustOnboardingSubmissionId(
+            trustOnboardingSubmission.getId()
+        );
+        assertThat(task).isNotNull();
+        assertThat(task.getStatus()).isEqualTo(TaskStatus.REJECTED);
+
+        var messageCaptor = ArgumentCaptor.forClass(TiTrustOnboardingRejectedEvent.class);
+        verify(kafkaMsgCallback).onSend(messageCaptor.capture(), any());
+        var payload = messageCaptor.getValue().getOptionalPayload().orElseThrow();
+        assertThat(payload.getPartnerNote()).isEqualTo(TrustOnboardingEntityNameValidator.UNSUPPORTED_LANGUAGE_MESSAGE);
+        assertThat(payload.getRejectReason()).isEqualTo(
+            TrustOnboardingRejectReasonDto.INACCURATE_INFORMATION.toString()
+        );
+
+        // and nothing was approved or signed
+        verify(trustStatementService, never()).issueAndPublishIdentityV1TrustStatement(any(), any());
+        verify(trustStatementService, never()).issueAndPublishIdentityV2TrustStatement(any());
     }
 }

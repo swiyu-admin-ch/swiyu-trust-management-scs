@@ -1,4 +1,6 @@
 {
+  "app.actions.more": "More actions",
+  "app.actions.open-details": "Open details",
   "app.common.cancel": "Cancel",
   "app.common.filter": "Filter",
   "app.common.reset": "Reset",
@@ -39,6 +41,7 @@
   "app.protected-verification-request-task.zas-data.fields.organisationName.label": "Organisation name",
   "app.protected-verification-request-task.zas-data.fields.status.label": "Status",
   "app.protected-verification-request-task.zas-data.load": "Load ZAS data",
+  "app.protected-verification-request-task.zas-data.refresh": "Refresh ZAS data",
   "app.protected-verification-request-task.zas-data.title": "ZAS data",
   "app.trust-add-did-task.alert.resource-not-found": "Task with ID {{taskId}} not found.",
   "app.trust-add-did-task.fields.assignee.label": "Assignee",
