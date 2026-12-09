@@ -8,12 +8,13 @@ ignore:
   SNYK-JAVA-ORGGLASSFISHJAXB-20883142:
     - '*':
         reason: >-
-          Still no fixed version: re-checked Maven Central on 2026-12-07, 4.0.9 is the latest
-          jaxb-core and jaxb-runtime release. Pulled in transitively via
-          spring-boot-starter-data-jpa > hibernate-core 7.4.13 > jaxb-runtime, which only unmarshals
-          Hibernate's own mapping files, not attacker-controlled XML. Track the upstream fix.
-        expires: 2026-12-21T09:00:00.000Z
-        created: 2026-12-07T09:00:00.000Z
+          Still no fixed version: re-checked Maven Central on 2026-12-08, 4.0.9 is the latest
+          jaxb-core and jaxb-runtime release. Fix is on jaxb-ri master but unpublished. Pulled in
+          transitively via spring-boot-starter-data-jpa > hibernate-core > jaxb-runtime, which only
+          unmarshals Hibernate's own mapping files, not attacker-controlled XML. Track the
+          upstream fix.
+        expires: 2027-02-19T09:00:00.000Z
+        created: 2026-12-08T09:00:00.000Z
   SNYK-JS-FLAT-22148819:
     - '*':
         reason: >-
