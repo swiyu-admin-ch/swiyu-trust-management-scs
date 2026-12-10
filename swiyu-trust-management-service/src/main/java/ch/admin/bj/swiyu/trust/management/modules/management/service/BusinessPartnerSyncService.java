@@ -37,7 +37,20 @@ public class BusinessPartnerSyncService {
     private final BusinessPartnerV2Api businessPartnerApi;
     private final BusinessPartnerRepository businessPartnerRepository;
 
-    /** Reads the partner from the core business service and upserts the projection. */
+    private static BusinessPartnerType toBusinessPartnerType(BusinessPartnerTypeDto type) {
+        if (type == null) {
+            throw new IllegalStateException("Business partner type is mandatory but was missing in the CBS response");
+        }
+        return switch (type) {
+            case GOVERNMENTAL_INSTITUTION -> BusinessPartnerType.GOVERNMENTAL_INSTITUTION;
+            case BUSINESS -> BusinessPartnerType.BUSINESS;
+            case INDIVIDUAL -> BusinessPartnerType.INDIVIDUAL;
+        };
+    }
+
+    /**
+     * Reads the partner from the core business service and upserts the projection.
+     */
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public void syncPartner(UUID businessPartnerId) {
         BusinessPartnerDto dto;
@@ -68,16 +81,5 @@ public class BusinessPartnerSyncService {
 
         businessPartnerRepository.save(partner);
         log.info("Synchronised the projection of business partner '{}'", businessPartnerId);
-    }
-
-    private static BusinessPartnerType toBusinessPartnerType(BusinessPartnerTypeDto type) {
-        if (type == null) {
-            throw new IllegalStateException("Business partner type is mandatory but was missing in the CBS response");
-        }
-        return switch (type) {
-            case GOVERNMENTAL_INSTITUTION -> BusinessPartnerType.GOVERNMENTAL_INSTITUTION;
-            case BUSINESS -> BusinessPartnerType.BUSINESS;
-            case INDIVIDUAL -> BusinessPartnerType.INDIVIDUAL;
-        };
     }
 }

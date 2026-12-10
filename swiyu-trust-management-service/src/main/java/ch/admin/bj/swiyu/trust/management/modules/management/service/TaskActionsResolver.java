@@ -3,11 +3,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.service;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatusValidator.isValidNewStatus;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.TaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.DeleteBusinessPartnerTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.ProtectedVerificationRequestTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.Task;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.*;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -66,8 +62,8 @@ public class TaskActionsResolver {
 
     /**
      * @param reviewPreconditionsMet whether any task-type-specific precondition for APPROVE/REJECT has been met
-     *     (e.g. for a protected verification request, that ZAS data has been reviewed). Pass {@code true} for task
-     *     types without such a precondition.
+     *                               (e.g. for a protected verification request, that ZAS data has been reviewed). Pass {@code true} for task
+     *                               types without such a precondition.
      */
     private static Set<TaskActionDto> resolvePossibleActions(
         TaskStatus currentStatus,

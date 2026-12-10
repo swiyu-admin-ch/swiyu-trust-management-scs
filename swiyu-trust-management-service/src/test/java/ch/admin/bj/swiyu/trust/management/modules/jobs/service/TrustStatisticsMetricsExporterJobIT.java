@@ -1,14 +1,11 @@
 package ch.admin.bj.swiyu.trust.management.modules.jobs.service;
 
 import static ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTestData.newDefaultBusinessPartnerIdentity;
-import static ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTestData.partnerLinkIdentityV1;
 import static ch.admin.bj.swiyu.trust.management.test.TestTransactionSupport.commit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.IdentifierApi;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
-import ch.admin.bj.swiyu.trust.client.issuer.management.api.CredentialApi;
-import ch.admin.bj.swiyu.trust.client.issuer.oid4vci.api.IssuerOid4VciApi;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.BusinessPartnerIdentityStatusDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustStatementTypeDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.DefaultIdentityProperties;
@@ -16,30 +13,16 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.TrustOnboard
 import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.IssuerJwtConfig;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.IssuerJwtProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.DefaultStatementProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityDomainService;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.JwtStatementDomainService;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.StatusListMetadata;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkValidator;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.CoreBusinessProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.StatusRegistryProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerClient;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.MockIssuerClient;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerIdentityService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.DomainEventService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.NonCompliantActorDidsResolver;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.StatusListService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingTaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatementService;
+import ch.admin.bj.swiyu.trust.management.modules.management.service.*;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.TrustRegistryService;
 import ch.admin.bj.swiyu.trust.management.test.*;
 import io.micrometer.core.instrument.MeterRegistry;
-import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,7 +59,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         StatusListServiceTestConfiguration.class,
         MockAuditPublisherTestConfiguration.class,
         DataJpaTestKafkaConfiguration.class,
-        MockIssuerClient.class,
         DataJpaTestConfiguration.class,
         MeterRegistryTestConfiguration.class,
         TrustStatisticsMetricsExporterJob.class,
@@ -86,7 +68,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @EnableConfigurationProperties(
     {
         IssuerJwtProperties.class,
-        IssuerProperties.class,
         IssuerTrustRootProperties.class,
         TrustOnboardingTaskProperties.class,
         DefaultIdentityProperties.class,
@@ -99,6 +80,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @RequiredArgsConstructor
 class TrustStatisticsMetricsExporterJobIT {
 
+    @MockitoBean
+    IdentifierApi identifierApi;
+
     @Autowired
     private TrustStatisticsMetricsExporterJob trustStatisticsMetricsExporterJob;
 
@@ -109,19 +93,7 @@ class TrustStatisticsMetricsExporterJobIT {
     private TestRepositories testRepositories;
 
     @MockitoBean
-    IdentifierApi identifierApi;
-
-    @MockitoBean
-    IssuerClient issuerClient;
-
-    @MockitoBean
     private TrustOnboardingSubmissionApi trustOnboardingSubmissionApi;
-
-    @MockitoBean
-    private CredentialApi credentialApi;
-
-    @MockitoBean
-    private IssuerOid4VciApi issuerOid4VciApi;
 
     @MockitoBean
     private OutboxEventPublisher outboxEventPublisher;
@@ -157,27 +129,16 @@ class TrustStatisticsMetricsExporterJobIT {
             );
         }
 
-        testRepositories.trustStatementPartnerLink.save(partnerLinkIdentityV1("did:identity:a"));
-        testRepositories.trustStatementPartnerLink.save(partnerLinkIdentityV1("did:identity:b"));
-        testRepositories.trustStatementPartnerLink.save(partnerLinkIdentityV1("did:identity:c"));
         testRepositories.trustStatementPartnerLink.save(
-            TrustStatementPartnerLink.createIssuanceV1(
-                UUID.randomUUID(),
-                "did:issuance:a",
-                Instant.now(),
-                Instant.parse("2027-01-01T00:00:00Z"),
-                "canIssue"
-            )
+            TrustStatementPartnerLinkTestData.generateIdTs(testRepositories.generateStatusListEntry(), "did:identity:a")
         );
         testRepositories.trustStatementPartnerLink.save(
-            TrustStatementPartnerLink.createIssuanceV1(
-                UUID.randomUUID(),
-                "did:issuance:b",
-                Instant.now(),
-                Instant.parse("2027-01-01T00:00:00Z"),
-                "canIssue"
-            )
+            TrustStatementPartnerLinkTestData.generateIdTs(testRepositories.generateStatusListEntry(), "did:identity:b")
         );
+        testRepositories.trustStatementPartnerLink.save(
+            TrustStatementPartnerLinkTestData.generateIdTs(testRepositories.generateStatusListEntry(), "did:identity:c")
+        );
+
         commit();
         // when
         trustStatisticsMetricsExporterJob.refreshStatistics();
@@ -198,21 +159,14 @@ class TrustStatisticsMetricsExporterJobIT {
                 .gauge()
                 .value()
         ).isEqualTo(1.0);
-        assertThat(meterRegistry.get("swiyu_tms_status_list").gauge().value()).isEqualTo(7.0);
-        assertThat(meterRegistry.get("swiyu_tms_partner_link").gauge().value()).isEqualTo(5.0);
+        assertThat(meterRegistry.get("swiyu_tms_status_list").gauge().value()).isEqualTo(10.0);
+        assertThat(meterRegistry.get("swiyu_tms_partner_link").gauge().value()).isEqualTo(3.0);
         assertThat(
             meterRegistry
                 .get("swiyu_tms_partner_link_by_type")
-                .tag("type", TrustStatementTypeDto.IDENTITY_V1.name())
+                .tag("type", TrustStatementTypeDto.IDENTITY_V2.name())
                 .gauge()
                 .value()
         ).isEqualTo(3.0);
-        assertThat(
-            meterRegistry
-                .get("swiyu_tms_partner_link_by_type")
-                .tag("type", TrustStatementTypeDto.ISSUANCE_V1.name())
-                .gauge()
-                .value()
-        ).isEqualTo(2.0);
     }
 }

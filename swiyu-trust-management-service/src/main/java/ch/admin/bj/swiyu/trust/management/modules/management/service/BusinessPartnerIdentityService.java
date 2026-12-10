@@ -52,6 +52,19 @@ public class BusinessPartnerIdentityService {
     private final ProtectedIssuanceEntryRepository protectedIssuanceEntryRepository;
     private final AuditPublisher auditPublisher;
 
+    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No business partner identity found for id %s".formatted(id));
+    }
+
+    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound() {
+        return () -> new ResourceNotFoundException("No matching business partner identity found");
+    }
+
+    private static Supplier<ResourceNotFoundException> protectedVerificationAuthorizationNotFound(UUID id) {
+        return () ->
+            new ResourceNotFoundException("Protected Verification Authorization found for id %s".formatted(id));
+    }
+
     /**
      * Whether a {@link BusinessPartnerIdentity} exists for the partner at all, regardless of its status - an
      * authorization can be added even for an untrusted (non-ACTIVE) BPI, but not if no BPI exists.
@@ -401,35 +414,12 @@ public class BusinessPartnerIdentityService {
         return toBusinessPartnerIdentityDto(businessPartnerIdentity);
     }
 
-    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No business partner identity found for id %s".formatted(id));
-    }
-
-    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound() {
-        return () -> new ResourceNotFoundException("No matching business partner identity found");
-    }
-
-    private static Supplier<ResourceNotFoundException> protectedVerificationAuthorizationNotFound(UUID id) {
-        return () ->
-            new ResourceNotFoundException("Protected Verification Authorization found for id %s".formatted(id));
-    }
-
     private void issueAllIdTSForTrustedIdentifiers(BusinessPartnerIdentity bpi) {
         for (var trustedDid : bpi.getTrustedIdentifier()) {
             var statementValidUntil = calculateValidUntilForStatement(
                 bpi.getValidUntil(),
                 defaultStatementProperties.timeToLive()
             );
-
-            var reqV1 = new IdentityV1RequestDto(
-                trustedDid,
-                Instant.now(),
-                statementValidUntil,
-                bpi.getEntityName(),
-                bpi.getIsStateActor(),
-                toRegistryIdDtoV1List(bpi.getUid())
-            );
-            trustStatementService.issueAndPublishIdentityV1TrustStatement(bpi.getId(), reqV1);
 
             var reqV2 = new IdentityV2RequestDto(
                 bpi.getId(),

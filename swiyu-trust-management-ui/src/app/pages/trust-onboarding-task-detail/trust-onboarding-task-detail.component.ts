@@ -75,20 +75,9 @@ import {TaskStatusChipComponent} from '../../shared/task-status-chip/task-status
   styleUrl: './trust-onboarding-task-detail.component.scss'
 })
 export class TrustOnboardingTaskDetailComponent {
-  private readonly api = inject(TaskApi);
-  private readonly documentsApi = inject(TrustOnboardingDocumentApi);
-  private readonly notificationService = inject(ObNotificationService);
-  private readonly translateService = inject(TranslateService);
-  private readonly localizeService = inject(LocalizeService);
-  private readonly clipboard = inject(Clipboard);
   readonly sidepanelService = inject(SidepanelService);
-  private readonly metaService = inject(ObDocumentMetaService);
-  private readonly window = inject(WINDOW);
-  protected readonly DEFAULT_LOCALIZED_TEXT_KEY = DEFAULT_LOCALIZED_TEXT_KEY;
-
   @ViewChild(DomainEventListComponent) domainEventList!: DomainEventListComponent;
   @ViewChild(MatPaginator) documentsPaginator!: MatPaginator;
-
   documentsPageable = signal<PageMetadata>({
     size: 5,
     number: 0,
@@ -97,7 +86,6 @@ export class TrustOnboardingTaskDetailComponent {
   });
   documents = new MatTableDataSource<TrustOnboardingSubmissionDocumentListItemDto>();
   documentDisplayedColumns = ['name', 'submittedAt', 'download-link'];
-
   taskId = input.required<string>();
   task = signal({} as TrustOnboardingTask);
   notFoundError = signal(false);
@@ -105,10 +93,18 @@ export class TrustOnboardingTaskDetailComponent {
     const resubmitted = this.task().timesResubmitted || 0;
     return resubmitted > 1;
   });
-
+  protected readonly DEFAULT_LOCALIZED_TEXT_KEY = DEFAULT_LOCALIZED_TEXT_KEY;
   protected readonly TaskStatus = TaskStatus;
   protected readonly CorrespondenceLanguage = CorrespondenceLanguage;
   protected readonly TaskAction = TaskAction;
+  private readonly api = inject(TaskApi);
+  private readonly documentsApi = inject(TrustOnboardingDocumentApi);
+  private readonly notificationService = inject(ObNotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly localizeService = inject(LocalizeService);
+  private readonly clipboard = inject(Clipboard);
+  private readonly metaService = inject(ObDocumentMetaService);
+  private readonly window = inject(WINDOW);
 
   constructor() {
     this.sidepanelService.reload$.pipe(takeUntilDestroyed()).subscribe(() => {

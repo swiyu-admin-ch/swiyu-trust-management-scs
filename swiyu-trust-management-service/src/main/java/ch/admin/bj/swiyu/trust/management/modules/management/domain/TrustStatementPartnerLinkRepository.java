@@ -10,7 +10,6 @@ import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.Trus
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,19 +28,6 @@ public interface TrustStatementPartnerLinkRepository
         Instant validUntilFrom,
         Instant validUntilTo
     );
-
-    /**
-     * Get all TrustStatementPartnerLinks where status and a search based
-     * on the validFrom validUntil time frame (inclusive) matches.
-     */
-    Stream<TrustStatementPartnerLink> findAllByTypeAndStatusIsInAndValidFromLessThanEqualAndValidUntilGreaterThanEqual(
-        TrustStatementPartnerLinkType type,
-        List<TrustStatementPartnerLinkStatus> trustStatementPartnerLinkStatuses,
-        Instant searchFrom,
-        Instant searchUntil
-    );
-
-    Optional<TrustStatementPartnerLink> findByIdAndType(UUID id, TrustStatementPartnerLinkType type);
 
     List<TrustStatementPartnerLink> findAllBySubjectAndTypeInAndStatus(
         String subject,
@@ -75,11 +61,6 @@ public interface TrustStatementPartnerLinkRepository
         TrustStatementPartnerLinkStatus status
     );
 
-    List<TrustStatementPartnerLink> findAllByTypeInAndStatus(
-        List<TrustStatementPartnerLinkType> type,
-        TrustStatementPartnerLinkStatus status
-    );
-
     List<TrustStatementPartnerLink> findAllByPartnerIdAndStatus(
         UUID businessPartnerIdentityId,
         TrustStatementPartnerLinkStatus trustStatementPartnerLinkStatus
@@ -99,8 +80,6 @@ public interface TrustStatementPartnerLinkRepository
     );
 
     void deleteAllByPartnerId(UUID partnerId);
-
-    boolean existsByIdOrTrustRegistryEntryId(UUID id, UUID trustRegistryEntryId);
 
     List<TrustStatementPartnerLink> findAllByPartnerId(UUID partnerId);
 }

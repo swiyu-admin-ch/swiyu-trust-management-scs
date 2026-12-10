@@ -2,9 +2,6 @@ package ch.admin.bj.swiyu.trust.management.modules.common.audit;
 
 import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditorProvider.getCurrentAuditor;
 import static java.util.Collections.*;
-import static java.util.Collections.emptyList;
-import static java.util.Collections.emptyMap;
-import static java.util.Collections.emptySet;
 import static org.junit.jupiter.api.Assertions.*;
 
 import ch.admin.bit.jeap.security.resource.token.JeapAuthenticationToken;
@@ -16,6 +13,29 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 class AuditorProviderTest {
+
+    private static Jwt jwtEiam() {
+        return jwt(
+            Map.of(
+                "iss",
+                "https://identity-eiam-r.eiam.admin.ch/realms/ejpd_bj-swiyu-tms",
+                "sub",
+                "47443696",
+                "given_name",
+                "Max",
+                "family_name",
+                "Mustermann"
+            )
+        );
+    }
+
+    private static Jwt jwtAnonymous() {
+        return jwt(Map.of("locale", "de"));
+    }
+
+    private static Jwt jwt(Map<String, Object> claims) {
+        return new Jwt("token", Instant.now(), Instant.now().plusSeconds(100), Map.of("alg", "RS256"), claims);
+    }
 
     @Test
     void getCurrentAuditor_eiamUser() {
@@ -70,28 +90,5 @@ class AuditorProviderTest {
         auth.setAuthenticated(true);
         // WHEN / THEN
         assertThrows(AuditorProvider.UnknownAuthenticationException.class, () -> getCurrentAuditor(auth));
-    }
-
-    private static Jwt jwtEiam() {
-        return jwt(
-            Map.of(
-                "iss",
-                "https://identity-eiam-r.eiam.admin.ch/realms/ejpd_bj-swiyu-tms",
-                "sub",
-                "47443696",
-                "given_name",
-                "Max",
-                "family_name",
-                "Mustermann"
-            )
-        );
-    }
-
-    private static Jwt jwtAnonymous() {
-        return jwt(Map.of("locale", "de"));
-    }
-
-    private static Jwt jwt(Map<String, Object> claims) {
-        return new Jwt("token", Instant.now(), Instant.now().plusSeconds(100), Map.of("alg", "RS256"), claims);
     }
 }

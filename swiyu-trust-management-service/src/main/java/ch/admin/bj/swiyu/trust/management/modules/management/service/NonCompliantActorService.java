@@ -7,19 +7,11 @@ import ch.admin.bj.swiyu.trust.management.modules.common.security.SecurityContex
 import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantActorDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantActorFilterDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantActorRequestDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantActor;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantActorRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantReasonText;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.QNonCompliantActor;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventLogRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.api.NonCompliantActorsDto;
-import ch.admin.bj.swiyu.trust.management.modules.registry.service.NonComplianceListService;
 import com.querydsl.core.BooleanBuilder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.UUID;
@@ -39,11 +31,27 @@ public class NonCompliantActorService {
 
     private final NonCompliantActorRepository nonCompliantActorRepository;
     private final DomainEventService domainEventService;
-    private final NonComplianceListService nonComplianceListService;
     private final AuditPublisher auditPublisher;
     private final NonCompliantActorDidsResolver nonCompliantActorDidsResolver;
     private final BusinessPartnerIdentityRepository businessPartnerIdentityRepository;
     private final DomainEventLogRepository domainEventLogRepository;
+
+    @NotNull
+    private static BooleanBuilder getQuery(NonCompliantActorFilterDto filters) {
+        QNonCompliantActor q = QNonCompliantActor.nonCompliantActor;
+        BooleanBuilder where = new BooleanBuilder();
+        if (filters.did() != null) {
+            where.and(q.did.containsIgnoreCase(filters.did()));
+        }
+        if (filters.businessPartnerId() != null) {
+            where.and(q.businessPartnerId.eq(filters.businessPartnerId()));
+        }
+        return where;
+    }
+
+    private static Supplier<ResourceNotFoundException> nonCompliantActorNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No non-compliant actor found for id %s".formatted(id));
+    }
 
     @Transactional(readOnly = true)
     public NonCompliantActorDto getNonCompliantActor(@Valid @NotNull UUID nonCompliantActorId) {
@@ -172,44 +180,5 @@ public class NonCompliantActorService {
             nonCompliantActor.getVersion(),
             AuditMapper.toAuditJson(nonCompliantActor)
         );
-    }
-
-    @Transactional
-    public void issueAndPublishNonComplianceV1() {
-        var nonCompliantActors = this.nonCompliantActorDidsResolver.resolve(this.nonCompliantActorRepository.findAll());
-        var nonComplianceList = nonCompliantActors
-            .stream()
-            .map(nonCompliantActor -> {
-                var reason = new HashMap<String, String>();
-                reason.put("de", nonCompliantActor.reason().getReasonDe());
-                reason.put("fr", nonCompliantActor.reason().getReasonFr());
-                reason.put("it", nonCompliantActor.reason().getReasonIt());
-                reason.put("en", nonCompliantActor.reason().getReasonEn());
-                reason.put("rm", nonCompliantActor.reason().getReasonRm());
-                return new ch.admin.bj.swiyu.trust.management.modules.registry.api.NonCompliantActorDto(
-                    nonCompliantActor.did(),
-                    nonCompliantActor.flaggedAsNonCompliantAt(),
-                    reason
-                );
-            })
-            .toList();
-        this.nonComplianceListService.createNonComplianceList(new NonCompliantActorsDto(nonComplianceList));
-    }
-
-    @NotNull
-    private static BooleanBuilder getQuery(NonCompliantActorFilterDto filters) {
-        QNonCompliantActor q = QNonCompliantActor.nonCompliantActor;
-        BooleanBuilder where = new BooleanBuilder();
-        if (filters.did() != null) {
-            where.and(q.did.containsIgnoreCase(filters.did()));
-        }
-        if (filters.businessPartnerId() != null) {
-            where.and(q.businessPartnerId.eq(filters.businessPartnerId()));
-        }
-        return where;
-    }
-
-    private static Supplier<ResourceNotFoundException> nonCompliantActorNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No non-compliant actor found for id %s".formatted(id));
     }
 }

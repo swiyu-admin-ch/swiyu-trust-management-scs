@@ -1,4 +1,4 @@
-import {Pipe, PipeTransform, inject} from '@angular/core';
+import {inject, Pipe, PipeTransform} from '@angular/core';
 import {LocalizeService} from './localize.service';
 import {LocalizedTextMap} from './localized-map.util';
 

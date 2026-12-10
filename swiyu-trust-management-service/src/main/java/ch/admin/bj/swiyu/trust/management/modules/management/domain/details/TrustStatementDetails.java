@@ -26,10 +26,7 @@ import lombok.Getter;
 )
 @JsonSubTypes(
     {
-        @JsonSubTypes.Type(value = IdentityV1Details.class, name = "TRUST_STATEMENT_IDENTITY_V1"),
         @JsonSubTypes.Type(value = IdentityV2Details.class, name = "TRUST_STATEMENT_IDENTITY_V2"),
-        @JsonSubTypes.Type(value = IssuanceV1Details.class, name = "TRUST_STATEMENT_ISSUANCE_V1"),
-        @JsonSubTypes.Type(value = VerificationV1Details.class, name = "TRUST_STATEMENT_VERIFICATION_V1"),
         @JsonSubTypes.Type(
             value = ProtectedVerificationAuthorizationV2Details.class,
             name = "TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2"
@@ -50,10 +47,7 @@ import lombok.Getter;
 @Getter
 public abstract sealed class TrustStatementDetails
     permits
-        VerificationV1Details,
-        IdentityV1Details,
         IdentityV2Details,
-        IssuanceV1Details,
         ProtectedVerificationAuthorizationV2Details,
         ProtectedIssuanceAuthorizationV2Details,
         NonComplianceV2Details,

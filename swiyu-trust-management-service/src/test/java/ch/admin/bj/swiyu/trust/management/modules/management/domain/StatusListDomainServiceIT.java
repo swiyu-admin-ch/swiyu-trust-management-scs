@@ -1,6 +1,6 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain;
 
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink.createIdentityV2;
+import static ch.admin.bj.swiyu.trust.management.test.TrustStatementPartnerLinkTestData.generateIdTs;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.admin.bit.jeap.security.test.WithJeapAuthenticationToken;
@@ -9,16 +9,12 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.Issue
 import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.DefaultStatementProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.StatusRegistryProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.IdentityV2Details;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
 import ch.admin.bj.swiyu.trust.management.test.AsyncTestConfig;
 import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import ch.admin.bj.swiyu.trust.management.test.StatusListServiceTestConfiguration;
-import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -103,10 +99,10 @@ class StatusListDomainServiceIT {
     @WithJeapAuthenticationToken(username = "test")
     void publishedStatusListRevokesOnlyTheInactiveIndices() throws Exception {
         // GIVEN a status list whose entries are allocated the way statements are created
-        var statementOnIndex0 = publishedStatement(statusListDomainService.getNewStatusListEntry());
-        var statementOnIndex1 = publishedStatement(statusListDomainService.getNewStatusListEntry());
+        var statementOnIndex0 = generateIdTs(statusListDomainService.getNewStatusListEntry());
+        var statementOnIndex1 = generateIdTs(statusListDomainService.getNewStatusListEntry());
         trustStatementPartnerLinkRepository.saveAllAndFlush(List.of(statementOnIndex0, statementOnIndex1));
-        // AND one of them is revoked afterwards
+        // AND one of them is revoked afterward
         statementOnIndex1.markAsInactive();
         trustStatementPartnerLinkRepository.saveAndFlush(statementOnIndex1);
         var statusListMetadata = statusListMetadataRepository
@@ -130,26 +126,6 @@ class StatusListDomainServiceIT {
         assertThat(token.getStatus(statementOnIndex1.getStatusListIndex())).isEqualTo(
             TokenStatusListBit.REVOKE.getValue()
         );
-        assertThat(token.getStatus(statementOnIndex0.getStatusListIndex())).isEqualTo(0);
-    }
-
-    private static TrustStatementPartnerLink publishedStatement(StatusListEntry statusListEntry) {
-        var statement = createIdentityV2(
-            UUID.randomUUID(),
-            "did:status-list",
-            Instant.parse("2025-01-01T00:00:00Z"),
-            Instant.parse("2026-01-01T00:00:00Z"),
-            Map.of("en", "Name EN"),
-            List.of(new IdentityV2Details.RegistryId("registryType1", "registryValue1")),
-            false,
-            statusListEntry
-        );
-        // statements are created CONFIRMED and become active once they are published to the registry
-        statement.persistReferencesAfterPublicationSucceeded(
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            TrustStatementPartnerLinkStatus.ACTIVE
-        );
-        return statement;
+        assertThat(token.getStatus(statementOnIndex0.getStatusListIndex())).isZero();
     }
 }

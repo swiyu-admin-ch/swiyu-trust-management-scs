@@ -3,9 +3,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.service;
 import static ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.TaskActionDto.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskActionsResolver.resolvePossibleActions;
-import static ch.admin.bj.swiyu.trust.management.test.TaskTestData.protectedVerificationRequestTask;
-import static ch.admin.bj.swiyu.trust.management.test.TaskTestData.renewalTask;
-import static ch.admin.bj.swiyu.trust.management.test.TaskTestData.trustOnboardingTask;
+import static ch.admin.bj.swiyu.trust.management.test.TaskTestData.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.TaskActionDto;

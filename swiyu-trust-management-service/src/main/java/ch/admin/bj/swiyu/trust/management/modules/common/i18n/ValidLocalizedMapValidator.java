@@ -25,20 +25,6 @@ public class ValidLocalizedMapValidator implements ConstraintValidator<ValidLoca
         "^[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|\\d{3}))?$"
     );
 
-    @Override
-    public boolean isValid(Map<String, String> map, ConstraintValidatorContext context) {
-        if (map == null) {
-            return true;
-        }
-        try {
-            validateLocalizedMap(map);
-            return true;
-        } catch (ValidationException e) {
-            log.debug("invalid localized map submitted: {}", e.getMessage());
-            return false;
-        }
-    }
-
     public static void validateLocalizedMap(Map<String, String> map) {
         if (map == null || map.isEmpty()) {
             throw new ValidationException("Map cannot be null or empty");
@@ -63,5 +49,19 @@ public class ValidLocalizedMapValidator implements ConstraintValidator<ValidLoca
             .ifPresent(key -> {
                 throw new ValidationException("Invalid locale key: " + key);
             });
+    }
+
+    @Override
+    public boolean isValid(Map<String, String> map, ConstraintValidatorContext context) {
+        if (map == null) {
+            return true;
+        }
+        try {
+            validateLocalizedMap(map);
+            return true;
+        } catch (ValidationException e) {
+            log.debug("invalid localized map submitted: {}", e.getMessage());
+            return false;
+        }
     }
 }

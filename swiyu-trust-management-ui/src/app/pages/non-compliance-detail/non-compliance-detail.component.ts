@@ -42,19 +42,10 @@ import {NonCompliantActor, NonCompliantActorApi} from '../../api/generated';
   styleUrl: './non-compliance-detail.component.scss'
 })
 export class NonComplianceDetailComponent {
-  private readonly api = inject(NonCompliantActorApi);
-  private readonly notificationService = inject(ObNotificationService);
-  private readonly translateService = inject(TranslateService);
-  private readonly metaService = inject(ObDocumentMetaService);
-  private readonly clipboard = inject(Clipboard);
-  private readonly window = inject(WINDOW);
-  private readonly destroyRef = inject(DestroyRef);
-
   actorId = input.required<string>();
   actor = signal({} as NonCompliantActor);
   notFoundError = signal(false);
   readonly loading = signal(false);
-
   readonly reasonLanguages = computed(() => {
     const reason = this.actor().reason;
     if (!reason) {
@@ -68,6 +59,13 @@ export class NonComplianceDetailComponent {
       {key: 'rm', labelKey: _('nonCompliance.detail.fields.reason.rm.label'), value: reason.reasonRm}
     ];
   });
+  private readonly api = inject(NonCompliantActorApi);
+  private readonly notificationService = inject(ObNotificationService);
+  private readonly translateService = inject(TranslateService);
+  private readonly metaService = inject(ObDocumentMetaService);
+  private readonly clipboard = inject(Clipboard);
+  private readonly window = inject(WINDOW);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
     toObservable(this.actorId)

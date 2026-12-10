@@ -188,7 +188,8 @@ class TrustAddDidTaskServiceIT {
 
     @Test
     void getTask_notFound() {
-        assertThatThrownBy(() -> trustAddDidTaskService.getTask(UUID.randomUUID())).isInstanceOf(
+        var randomTaskId = UUID.randomUUID();
+        assertThatThrownBy(() -> trustAddDidTaskService.getTask(randomTaskId)).isInstanceOf(
             ResourceNotFoundException.class
         );
     }
@@ -211,7 +212,8 @@ class TrustAddDidTaskServiceIT {
 
     @Test
     void accept_notFound() {
-        assertThatThrownBy(() -> trustAddDidTaskService.approve(UUID.randomUUID(), "test user")).isInstanceOf(
+        var randomTaskId = UUID.randomUUID();
+        assertThatThrownBy(() -> trustAddDidTaskService.approve(randomTaskId, "test user")).isInstanceOf(
             ResourceNotFoundException.class
         );
     }
@@ -233,8 +235,9 @@ class TrustAddDidTaskServiceIT {
 
     @Test
     void reject_notFound() {
+        var randomTaskId = UUID.randomUUID();
         assertThatThrownBy(() ->
-            trustAddDidTaskService.reject(UUID.randomUUID(), RejectReason.UNKNOWN, "test user")
+            trustAddDidTaskService.reject(randomTaskId, RejectReason.UNKNOWN, "test user")
         ).isInstanceOf(ResourceNotFoundException.class);
     }
 }

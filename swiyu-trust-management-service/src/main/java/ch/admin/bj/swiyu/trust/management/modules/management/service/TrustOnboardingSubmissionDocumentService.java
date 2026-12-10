@@ -1,23 +1,26 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.*;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.model.*;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.*;
+import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
+import ch.admin.bj.swiyu.trust.client.core.business.internal.model.PagedModelTrustOnboardingSubmissionDocumentListItemDto;
+import ch.admin.bj.swiyu.trust.management.modules.common.exception.ExternalSystemProxyException;
+import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFoundException;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustOnboardingSubmissionDocumentListItemDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTaskRepository;
-import jakarta.servlet.http.*;
-import java.io.*;
-import java.net.*;
-import java.util.*;
-import lombok.*;
-import lombok.extern.slf4j.*;
-import org.springframework.data.domain.*;
-import org.springframework.data.web.*;
-import org.springframework.http.*;
-import org.springframework.stereotype.*;
-import org.springframework.transaction.annotation.*;
-import org.springframework.web.client.*;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.InputStream;
+import java.util.UUID;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedModel;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
 
 @Service
 @Slf4j
@@ -26,7 +29,7 @@ public class TrustOnboardingSubmissionDocumentService {
 
     private final TrustOnboardingSubmissionApi trustOnboardingSubmissionApi;
     private final TrustOnboardingTaskRepository trustOnboardingTaskRepository;
-    private final RestTemplate documentClient;
+    private final RestClient documentClient;
 
     @Transactional(readOnly = true)
     public PagedModel<TrustOnboardingSubmissionDocumentListItemDto> getTrustOnboardingSubmissionDocuments(
@@ -84,12 +87,16 @@ public class TrustOnboardingSubmissionDocumentService {
                 HttpHeaders.CONTENT_DISPOSITION,
                 "attachment; filename=\"%s\"".formatted(document.getName())
             );
-            documentClient.execute(URI.create(document.getDownloadUrl()), HttpMethod.GET, null, rawResponse -> {
-                try (InputStream in = rawResponse.getBody()) {
-                    in.transferTo(response.getOutputStream());
-                }
-                return null;
-            });
+
+            documentClient
+                .get()
+                .uri(document.getDownloadUrl())
+                .exchange((_, clientResponse) -> {
+                    try (InputStream in = clientResponse.getBody()) {
+                        in.transferTo(response.getOutputStream());
+                    }
+                    return null;
+                });
         }
     }
 

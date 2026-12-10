@@ -6,32 +6,14 @@
 
 package ch.admin.bj.swiyu.trust.management.modules.registry.service;
 
-import ch.admin.bj.swiyu.trust.management.modules.registry.api.*;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.*;
+import ch.admin.bj.swiyu.trust.management.modules.registry.api.StatementDto;
+import ch.admin.bj.swiyu.trust.management.modules.registry.api.StatementTypeDto;
+import ch.admin.bj.swiyu.trust.management.modules.registry.domain.Statement;
+import ch.admin.bj.swiyu.trust.management.modules.registry.domain.StatementType;
 import lombok.experimental.UtilityClass;
 
 @UtilityClass
 public class TrustRegistryMapper {
-
-    public static VcEntityDto toVcEntityDto(VcEntity entity) {
-        return new VcEntityDto(entity.getRawVc() != null);
-    }
-
-    public static DatastoreDto toDatastoreEntityResponseDto(DatastoreEntity entity, VcEntity vcEntity) {
-        return new DatastoreDto(entity.getId(), toDatastoreStatusDto(entity.getStatus()), toVcEntityDto(vcEntity));
-    }
-
-    public static DatastoreStatusDto toDatastoreStatusDto(DatastoreStatus source) {
-        if (source == null) {
-            return null;
-        }
-        return switch (source) {
-            case ACTIVE -> DatastoreStatusDto.ACTIVE;
-            case DEACTIVATED -> DatastoreStatusDto.DEACTIVATED;
-            case DISABLED -> DatastoreStatusDto.DISABLED;
-            case SETUP -> DatastoreStatusDto.SETUP;
-        };
-    }
 
     public static StatementDto toStatementDto(Statement statement) {
         return new StatementDto(

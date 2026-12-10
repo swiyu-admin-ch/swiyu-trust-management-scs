@@ -3,7 +3,7 @@
   "info": {
     "title": "Internal API",
     "description": "IF-009 - Internal API",
-    "version": "4.3.0-20261007072758-8f12d392"
+    "version": "4.21.4-20261207163011-e4f45cd5"
   },
   "servers": [
     {
@@ -26,12 +26,20 @@
       "description": "Manual triggers for the event-driven business partner sync"
     },
     {
+      "name": "Payment",
+      "description": "Payment API"
+    },
+    {
       "name": "Identifier",
       "description": "Identifier API"
     },
     {
       "name": "TrustOnboardingSubmission",
       "description": "TrustOnboardingSubmission API"
+    },
+    {
+      "name": "Order",
+      "description": "Order API"
     },
     {
       "name": "VqpsSubmission Internal",
@@ -77,16 +85,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "200": {
             "description": "Success",
@@ -142,18 +140,18 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Validation failed",
+          "200": {
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiError"
+                  "$ref": "#/components/schemas/BusinessPartner"
                 }
               }
             }
           },
-          "200": {
-            "description": "Success",
+          "400": {
+            "description": "Validation failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -218,22 +216,22 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Business validation failed. Possible error codes: BUSINESS_DATA_INTEGRITY_VIOLATION.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BusinessPartner"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Business validation failed. Possible error codes: BUSINESS_DATA_INTEGRITY_VIOLATION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -293,16 +291,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -346,22 +334,22 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Business validation failed. Possible error codes: DATA_INVALID.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TrustOnboardingSubmission"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Business validation failed. Possible error codes: DATA_INVALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -378,6 +366,279 @@
           },
           "404": {
             "description": "Submission not found. Possible error codes: RESOURCE_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/internal/payment/initiate": {
+      "post": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Initiate a payment for a product via Saferpay.",
+        "operationId": "initiatePayment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInitializationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "201": {
+            "description": "Payment initiated.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentInitializationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Business validation failed. Possible error codes: DATA_INVALID, PAYMENT_ALREADY_PENDING, PAYMENT_DISABLED, PAYMENT_RETURN_URL_NOT_ALLOWED, BUSINESS_DATA_INTEGRITY_VIOLATION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "deprecated": true
+      }
+    },
+    "/api/v2/internal/order/business-partners/{businessPartnerId}/orders": {
+      "get": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Search the orders of the business partner, newest first by default.",
+        "operationId": "searchOrders",
+        "parameters": [
+          {
+            "name": "businessPartnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productTypes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BASE_REGISTRATION",
+                  "ADDITIONAL_DID",
+                  "TRUST_REGISTRATION"
+                ]
+              }
+            }
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/OrderStatus"
+              }
+            }
+          },
+          {
+            "name": "trustOnboardingSubmissionIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "openOnly",
+            "in": "query",
+            "description": "Only open orders: PAYMENT_REQUIRED, or SETTLED and not yet provisioned for base registration and additional DID.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "description": "Only open orders: PAYMENT_REQUIRED, or SETTLED and not yet provisioned for base registration and additional DID."
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or pagination. Possible error codes: DATA_INVALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Place the order of a product.",
+        "description": "A free order is settled at once; a chargeable order waits for its payment (PAYMENT_REQUIRED).",
+        "operationId": "placeOrder",
+        "parameters": [
+          {
+            "name": "businessPartnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "201": {
+            "description": "Order placed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request. Possible error codes: DATA_INVALID, BUSINESS_DATA_INTEGRITY_VIOLATION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business partner or trust onboarding submission not found. Possible error codes: RESOURCE_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The product cannot be ordered now, or the submission version is stale. Possible error codes: PRODUCT_NOT_AVAILABLE, DATA_INVALID.",
             "content": {
               "application/json": {
                 "schema": {
@@ -432,16 +693,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Success",
             "content": {
@@ -484,22 +735,22 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Business validation failed. Possible error codes: DATA_INVALID, BUSINESS_DATA_INTEGRITY_VIOLATION, OBJECT_COUNT_LIMIT_REACHED.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "201": {
             "description": "Created",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BusinessPartner"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Business validation failed. Possible error codes: DATA_INVALID, BUSINESS_DATA_INTEGRITY_VIOLATION, OBJECT_COUNT_LIMIT_REACHED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -581,16 +832,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -622,22 +863,22 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Business validation failed. Possible error codes: DATA_INVALID.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TrustOnboardingSubmission"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Business validation failed. Possible error codes: DATA_INVALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -708,16 +949,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -762,6 +993,16 @@
           "500": {
             "description": "Internal Server Error"
           },
+          "200": {
+            "description": "Document uploaded successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrustOnboardingSubmissionDocumentListItem"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Validation failed. For Declaration of Intent documents the errorCode will be TRUST_ONBOARDING_DOCUMENT_VALIDATION_FAILED and additionalDetails contains the specific DoI violation codes (see DeclarationOfIntentValidatorErrorCode). For general document validation failures the errorCode will be DATA_INVALID.",
             "content": {
@@ -775,16 +1016,6 @@
                       "$ref": "#/components/schemas/DeclarationOfIntentValidationApiError"
                     }
                   ]
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Document uploaded successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TrustOnboardingSubmissionDocumentListItem"
                 }
               }
             }
@@ -823,6 +1054,9 @@
           "500": {
             "description": "Internal Server Error"
           },
+          "200": {
+            "description": "Success"
+          },
           "400": {
             "description": "Business validation failed. Possible error codes: DATA_INVALID.",
             "content": {
@@ -832,9 +1066,6 @@
                 }
               }
             }
-          },
-          "200": {
-            "description": "Success"
           },
           "403": {
             "description": "Not authorized. Possible error codes: RESOURCE_FORBIDDEN.",
@@ -923,16 +1154,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -964,22 +1185,22 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Business validation failed. Possible error codes: DATA_INVALID.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProtectedVerificationSubmission"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Business validation failed. Possible error codes: DATA_INVALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1038,16 +1259,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK"
           }
@@ -1065,16 +1276,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "204": {
             "description": "Events published for all business partners"
@@ -1111,16 +1312,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "204": {
             "description": "Event published for the business partner"
           },
@@ -1132,6 +1323,427 @@
           },
           "404": {
             "description": "Business partner not found"
+          }
+        }
+      }
+    },
+    "/api/v2/internal/payment": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Get all payments, newest first by default.",
+        "operationId": "getPayments",
+        "parameters": [
+          {
+            "name": "businessPartnerIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "orderIds",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "productTypes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "BASE_REGISTRATION",
+                  "ADDITIONAL_DID",
+                  "TRUST_REGISTRATION"
+                ]
+              }
+            }
+          },
+          {
+            "name": "statuses",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PaymentStatus"
+              }
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Zero-based page index (0..N)",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "The size of the page to be returned",
+            "schema": {
+              "type": "integer",
+              "default": 20
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedModelPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter or pagination, or payment disabled. Possible error codes: DATA_INVALID, PAYMENT_DISABLED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized for all of the requested business partners.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/internal/payment/{paymentId}": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Get a single payment by its id.",
+        "operationId": "getPayment",
+        "parameters": [
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Payment disabled. Possible error codes: PAYMENT_DISABLED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Payment not found. Possible error codes: RESOURCE_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/internal/payment/business-partner/{businessPartnerId}/payment/{paymentId}/receipt": {
+      "get": {
+        "tags": [
+          "Payment"
+        ],
+        "summary": "Download a PDF payment receipt for a succeeded payment.",
+        "operationId": "getPaymentReceipt",
+        "parameters": [
+          {
+            "name": "businessPartnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "200": {
+            "description": "PDF receipt",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "404": {
+            "description": "Payment not found. Possible error codes: RESOURCE_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Payment status is not SUCCEEDED. Possible error codes: PAYMENT_RECEIPT_NOT_AVAILABLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/internal/order/business-partners/{businessPartnerId}/product-offer": {
+      "get": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Whether the business partner can order the product now and whether it has to be paid.",
+        "operationId": "getProductOffer",
+        "parameters": [
+          {
+            "name": "businessPartnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productType",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "BASE_REGISTRATION",
+                "ADDITIONAL_DID",
+                "TRUST_REGISTRATION"
+              ]
+            }
+          },
+          {
+            "name": "trustOnboardingSubmissionId",
+            "in": "query",
+            "description": "Required for TRUST_REGISTRATION.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductOffer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "trustOnboardingSubmissionId is missing for TRUST_REGISTRATION. Possible error codes: BUSINESS_DATA_INTEGRITY_VIOLATION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business partner or trust onboarding submission not found. Possible error codes: RESOURCE_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/internal/order/business-partners/{businessPartnerId}/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Get an order of the business partner.",
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "businessPartnerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "500": {
+            "description": "Internal Server Error"
+          },
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found. Possible error codes: RESOURCE_NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         }
       }
@@ -1158,16 +1770,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "200": {
             "description": "Success",
@@ -1224,16 +1826,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -1267,16 +1859,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "200": {
             "description": "OK",
@@ -1324,16 +1906,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -1378,16 +1950,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "204": {
             "description": "No Content"
           }
@@ -1426,16 +1988,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -1472,16 +2024,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -1505,16 +2047,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "200": {
             "description": "OK",
@@ -1554,16 +2086,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -1601,16 +2123,6 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "OK",
             "content": {
@@ -1647,16 +2159,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "200": {
             "description": "OK",
@@ -1705,16 +2207,6 @@
         "responses": {
           "500": {
             "description": "Internal Server Error"
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           },
           "200": {
             "description": "OK",
@@ -1782,22 +2274,22 @@
           "500": {
             "description": "Internal Server Error"
           },
-          "400": {
-            "description": "Bad request. Possible error codes: DATA_INVALID, INVALID_PAGINATION.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PagedModelIdentifierEntry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request. Possible error codes: DATA_INVALID, INVALID_PAGINATION.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -1818,50 +2310,6 @@
   },
   "components": {
     "schemas": {
-      "ApiError": {
-        "type": "object",
-        "properties": {
-          "errorCode": {
-            "$ref": "#/components/schemas/ApiErrorCode"
-          },
-          "message": {
-            "type": "string"
-          },
-          "additionalDetails": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "ApiErrorCode": {
-        "type": "string",
-        "description": "       | Value                                       | Description                                                                           |\n       | ------------------------------------------- | ------------------------------------------------------------------------------------- |\n       | data_invalid                                | Indicates that the given data was invalid in syntax or semantic.                      |\n       | data_invalid_virus_detected                 | Indicates that the given data contains a virus.                                       |\n       | resource_not_found                          | Indicates that the requested data was not found in the given context.                 |\n       | resource_forbidden                          | Indicates that the requested data is not available with the permissions used.         |\n       | action_forbidden                            | Indicates that the requested action could not be processed with the permissions used. |\n       | partner_is_not_governmental                 | Indicates that the partner is not governmental.                                       |\n       | partner_is_not_trusted                      | Indicates that the partner is not trusted.                                            |\n       | business_data_integrity_violation           | Indicates that a business data integrity violation occurred.                          |\n       | crypto_integrity_validation_failed          | Indicates that the crypto integrity validation failed.                                |\n       | did_resolve_failed                          | Indicates that the DID resolution failed.                                             |\n       | document_not_found                          | Indicates that the document was not found.                                            |\n       | identifier_validation_failed                | Indicates that the identifier validation failed.                                      |\n       | invalid_pagination                          | Indicates that the pagination parameters are invalid.                                 |\n       | max_size_exceeded                           | Indicates that the maximum size was exceeded.                                         |\n       | object_count_limit_reached                  | Indicates that the object count limit was reached.                                    |\n       | status_list_validation_failed               | Indicates that the status list validation failed.                                     |\n       | trust_onboarding_document_validation_failed | Indicates that the trust onboarding document validation failed.                       |\n       | vc_schema_submission_not_found              | Indicates that the VC schema submission was not found.                                |\n       | vc_type_metadata_validation_failed          | Indicates that the VC type metadata validation failed.                                |\n",
-        "enum": [
-          "data_invalid",
-          "data_invalid_virus_detected",
-          "resource_not_found",
-          "resource_forbidden",
-          "action_forbidden",
-          "partner_is_not_governmental",
-          "partner_is_not_trusted",
-          "business_data_integrity_violation",
-          "crypto_integrity_validation_failed",
-          "did_resolve_failed",
-          "document_not_found",
-          "identifier_validation_failed",
-          "invalid_pagination",
-          "max_size_exceeded",
-          "object_count_limit_reached",
-          "status_list_validation_failed",
-          "trust_onboarding_document_validation_failed",
-          "vc_schema_submission_not_found",
-          "vc_type_metadata_validation_failed",
-          "vqps_publication_failed",
-          "vqps_publication_wait_timeout"
-        ]
-      },
       "VqpsPublicationFailureReason": {
         "type": "string",
         "enum": [
@@ -1894,9 +2342,6 @@
           "country": {
             "type": "string",
             "minLength": 1
-          },
-          "region": {
-            "type": "string"
           }
         },
         "required": [
@@ -1991,11 +2436,6 @@
             },
             "description": "Localized entity name map with required default key and BCP-47 locale keys"
           },
-          "contactEmailAddress": {
-            "type": "string",
-            "deprecated": true,
-            "description": "Contact email address. Deprecated: use contact.email."
-          },
           "type": {
             "$ref": "#/components/schemas/BusinessPartnerType",
             "description": "Type of the partner"
@@ -2026,11 +2466,6 @@
           "address": {
             "$ref": "#/components/schemas/Address",
             "description": "Address of the partner"
-          },
-          "contactPhone": {
-            "type": "string",
-            "deprecated": true,
-            "description": "Contact phone number. Deprecated: use contact.phone."
           },
           "trustVerificationStatus": {
             "$ref": "#/components/schemas/BusinessPartnerTrustStatus",
@@ -2138,6 +2573,55 @@
         },
         "required": [
           "hardDeleteAllowed"
+        ]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "$ref": "#/components/schemas/ApiErrorCode"
+          },
+          "message": {
+            "type": "string"
+          },
+          "additionalDetails": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "ApiErrorCode": {
+        "type": "string",
+        "description": "       | Value                                       | Description                                                                           |\n       | ------------------------------------------- | ------------------------------------------------------------------------------------- |\n       | data_invalid                                | Indicates that the given data was invalid in syntax or semantic.                      |\n       | data_invalid_virus_detected                 | Indicates that the given data contains a virus.                                       |\n       | resource_not_found                          | Indicates that the requested data was not found in the given context.                 |\n       | resource_forbidden                          | Indicates that the requested data is not available with the permissions used.         |\n       | action_forbidden                            | Indicates that the requested action could not be processed with the permissions used. |\n       | partner_is_not_governmental                 | Indicates that the partner is not governmental.                                       |\n       | partner_is_not_trusted                      | Indicates that the partner is not trusted.                                            |\n       | business_data_integrity_violation           | Indicates that a business data integrity violation occurred.                          |\n       | crypto_integrity_validation_failed          | Indicates that the crypto integrity validation failed.                                |\n       | did_resolve_failed                          | Indicates that the DID resolution failed.                                             |\n       | document_not_found                          | Indicates that the document was not found.                                            |\n       | identifier_validation_failed                | Indicates that the identifier validation failed.                                      |\n       | invalid_pagination                          | Indicates that the pagination parameters are invalid.                                 |\n       | max_size_exceeded                           | Indicates that the maximum size was exceeded.                                         |\n       | object_count_limit_reached                  | Indicates that the object count limit was reached.                                    |\n       | payment_disabled                            | Indicates that the payment feature is currently disabled.                             |\n       | payment_receipt_not_available               | Indicates that the payment receipt is not available for the given payment.            |\n       | payment_return_url_not_allowed              | Indicates that the given return URL is not in the configured allowed origins.         |\n       | status_list_validation_failed               | Indicates that the status list validation failed.                                     |\n       | trust_onboarding_document_validation_failed | Indicates that the trust onboarding document validation failed.                       |\n       | vc_schema_submission_not_found              | Indicates that the VC schema submission was not found.                                |\n       | vc_type_metadata_validation_failed          | Indicates that the VC type metadata validation failed.                                |\n",
+        "enum": [
+          "data_invalid",
+          "data_invalid_virus_detected",
+          "resource_not_found",
+          "resource_forbidden",
+          "action_forbidden",
+          "partner_is_not_governmental",
+          "partner_is_not_trusted",
+          "business_data_integrity_violation",
+          "crypto_integrity_validation_failed",
+          "did_resolve_failed",
+          "document_not_found",
+          "identifier_validation_failed",
+          "invalid_pagination",
+          "max_size_exceeded",
+          "object_count_limit_reached",
+          "payment_already_pending",
+          "payment_disabled",
+          "payment_receipt_not_available",
+          "payment_return_url_not_allowed",
+          "product_not_available",
+          "status_list_validation_failed",
+          "trust_onboarding_document_validation_failed",
+          "vc_schema_submission_not_found",
+          "vc_type_metadata_validation_failed",
+          "vqps_publication_failed",
+          "vqps_publication_wait_timeout"
         ]
       },
       "Signatory": {
@@ -2269,7 +2753,7 @@
           },
           "requestedPartnerType": {
             "$ref": "#/components/schemas/BusinessPartnerType",
-            "description": "The requested partner type. Can be different than the current partner type of the business partner."
+            "description": "The requested partner type. Editing an existing submission may only confirm the partner type the business partner already has."
           },
           "submissionType": {
             "type": "string",
@@ -2449,6 +2933,172 @@
           "REJECTED",
           "INFORMATION_REQUESTED",
           "RESUBMITTED"
+        ]
+      },
+      "PaymentInitializationRequest": {
+        "type": "object",
+        "properties": {
+          "businessPartnerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the business partner the payment is for."
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the order the payment pays for."
+          },
+          "product": {
+            "type": "string",
+            "description": "Product to purchase.",
+            "enum": [
+              "BASE_REGISTRATION",
+              "ADDITIONAL_DID",
+              "TRUST_REGISTRATION"
+            ]
+          },
+          "returnUrl": {
+            "type": "string",
+            "format": "url",
+            "description": "URL the browser is redirected back to after the payment. The id of the payment is appended as last path segment (.../{paymentId}). Must match one of the configured allowed origins.",
+            "example": "https://portal.trust-infra.swiyu.admin.ch/ui/payment"
+          }
+        },
+        "required": [
+          "businessPartnerId",
+          "orderId",
+          "product",
+          "returnUrl"
+        ]
+      },
+      "PaymentInitializationResponse": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the newly created payment."
+          },
+          "businessPartnerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the business partner the payment is for."
+          },
+          "redirectUrl": {
+            "type": "string",
+            "format": "url",
+            "description": "URL to open in the browser to continue the payment on Saferpay's hosted payment page."
+          }
+        }
+      },
+      "PlaceOrderRequest": {
+        "type": "object",
+        "properties": {
+          "productType": {
+            "type": "string",
+            "description": "The product to order.",
+            "enum": [
+              "BASE_REGISTRATION",
+              "ADDITIONAL_DID",
+              "TRUST_REGISTRATION"
+            ]
+          },
+          "trustOnboardingSubmissionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The trust onboarding submission to order. Required for TRUST_REGISTRATION."
+          },
+          "trustOnboardingSubmissionVersion": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the submission the caller has seen. Required for TRUST_REGISTRATION; a stale version is refused."
+          }
+        },
+        "required": [
+          "productType"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessPartnerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the business partner that ordered."
+          },
+          "productType": {
+            "type": "string",
+            "enum": [
+              "BASE_REGISTRATION",
+              "ADDITIONAL_DID",
+              "TRUST_REGISTRATION"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "paymentNotRequiredReason": {
+            "$ref": "#/components/schemas/PaymentNotRequiredReason",
+            "description": "Why nothing has to be paid. Only set on a free order."
+          },
+          "trustOnboardingSubmissionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The trust onboarding submission the order is for. Only set for TRUST_REGISTRATION."
+          },
+          "paid": {
+            "type": "boolean",
+            "description": "Whether the order was settled by a successful payment."
+          },
+          "expiredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the order expired. Only set for EXPIRED."
+          },
+          "provisionedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When all effects of the order were done."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-10-29T09:35:16.809924Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-10-29T09:35:16.809924Z"
+          }
+        },
+        "required": [
+          "businessPartnerId",
+          "createdAt",
+          "id",
+          "paid",
+          "productType",
+          "status",
+          "updatedAt"
+        ]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "PAYMENT_REQUIRED",
+          "SETTLED",
+          "EXPIRED"
+        ]
+      },
+      "PaymentNotRequiredReason": {
+        "type": "string",
+        "enum": [
+          "GOVERNMENTAL",
+          "PAYMENT_DISABLED",
+          "RENEWAL"
         ]
       },
       "CreatePartner": {
@@ -2748,6 +3398,239 @@
           }
         }
       },
+      "PaymentStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "FAILED",
+          "SUCCEEDED"
+        ]
+      },
+      "Amount": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Amount in minor units, e.g. Rappen for CHF.",
+            "example": 10000
+          },
+          "currency": {
+            "type": "string",
+            "description": "ISO 4217 currency code.",
+            "example": "CHF"
+          }
+        },
+        "required": [
+          "currency",
+          "value"
+        ]
+      },
+      "PageMetadata": {
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "number",
+          "size",
+          "totalElements",
+          "totalPages"
+        ]
+      },
+      "PagedModelPayment": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Payment"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "businessPartnerId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the business partner the payment is for."
+          },
+          "orderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Id of the order the payment pays for."
+          },
+          "referenceId": {
+            "type": "string",
+            "description": "Human-readable id of the payment, also known to Saferpay.",
+            "example": "P-A3F8B2C1"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PaymentStatus"
+          },
+          "product": {
+            "type": "string",
+            "enum": [
+              "BASE_REGISTRATION",
+              "ADDITIONAL_DID",
+              "TRUST_REGISTRATION"
+            ]
+          },
+          "returnUrl": {
+            "type": "string",
+            "description": "URL the browser is redirected back to after the payment, incl. the id of the payment."
+          },
+          "payedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the payment was completed. Only set for succeeded payments."
+          },
+          "amount": {
+            "$ref": "#/components/schemas/Amount"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-10-29T09:35:16.809924Z"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2024-10-29T09:35:16.809924Z"
+          }
+        },
+        "required": [
+          "amount",
+          "businessPartnerId",
+          "createdAt",
+          "id",
+          "orderId",
+          "product",
+          "referenceId",
+          "returnUrl",
+          "status",
+          "updatedAt"
+        ]
+      },
+      "ProductNotAvailabilityReason": {
+        "type": "string",
+        "description": "Why the product cannot be ordered now. The first rule that applies wins; ORDER_IN_PROGRESS is checked first.",
+        "enum": [
+          "PRODUCT_ALREADY_PROVISIONED",
+          "REGISTRATION_NOT_COMPLETED",
+          "OBJECT_COUNT_LIMIT_REACHED",
+          "ORDER_IN_PROGRESS",
+          "SUBMISSION_NOT_SUBMITTABLE"
+        ]
+      },
+      "ProductOffer": {
+        "type": "object",
+        "description": "Whether the partner can order the product now and whether it has to be paid. Both are evaluated independently.",
+        "properties": {
+          "productType": {
+            "type": "string",
+            "enum": [
+              "BASE_REGISTRATION",
+              "ADDITIONAL_DID",
+              "TRUST_REGISTRATION"
+            ]
+          },
+          "availability": {
+            "$ref": "#/components/schemas/ProductOfferAvailability"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/ProductOfferPaymentRequirement"
+          }
+        },
+        "required": [
+          "availability",
+          "payment",
+          "productType"
+        ]
+      },
+      "ProductOfferAvailability": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether the product can be ordered now."
+          },
+          "notAvailableReason": {
+            "$ref": "#/components/schemas/ProductNotAvailabilityReason",
+            "description": "Why the product cannot be ordered. Only set when it is not available."
+          },
+          "inProgressOrderId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The open order of this product to resume. Only set for ORDER_IN_PROGRESS."
+          }
+        },
+        "required": [
+          "available"
+        ]
+      },
+      "ProductOfferPaymentRequirement": {
+        "type": "object",
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "Whether a fee applies and the order has to be paid."
+          },
+          "notRequiredReason": {
+            "$ref": "#/components/schemas/PaymentNotRequiredReason",
+            "description": "Why nothing has to be paid. Only set when no payment is required."
+          }
+        },
+        "required": [
+          "required"
+        ]
+      },
+      "PagedModelOrder": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMetadata"
+          }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
+      },
       "IdentityVerificationProgress": {
         "type": "object",
         "properties": {
@@ -2844,27 +3727,6 @@
           "updatedAt"
         ]
       },
-      "PageMetadata": {
-        "type": "object",
-        "properties": {
-          "size": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "number": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalElements": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalPages": {
-            "type": "integer",
-            "format": "int64"
-          }
-        }
-      },
       "PagedModelBusinessPartnerListItem": {
         "type": "object",
         "properties": {
@@ -2877,7 +3739,11 @@
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
           }
-        }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
       },
       "JsonNode": {
         "description": "An arbitrary valid JSON value (object, array, or primitive)"
@@ -3018,7 +3884,11 @@
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
           }
-        }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
       },
       "TrustOnboardingSubmissionListItem": {
         "type": "object",
@@ -3063,7 +3933,11 @@
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
           }
-        }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
       },
       "TrustOnboardingSubmissionDocument": {
         "type": "object",
@@ -3144,7 +4018,11 @@
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
           }
-        }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
       },
       "ProtectedVerificationSubmissionListItem": {
         "type": "object",
@@ -3329,7 +4207,11 @@
           "page": {
             "$ref": "#/components/schemas/PageMetadata"
           }
-        }
+        },
+        "required": [
+          "content",
+          "page"
+        ]
       }
     },
     "securitySchemes": {

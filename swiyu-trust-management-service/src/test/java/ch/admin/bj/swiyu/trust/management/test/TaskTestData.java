@@ -4,8 +4,6 @@ import static ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTes
 import static ch.admin.bj.swiyu.trust.management.test.TrustOnboardingTestData.ZONE_ID_ZURICH;
 import static org.springframework.util.StringUtils.hasText;
 
-import ch.admin.bj.swiyu.messagetype.ti.*;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.model.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.ProtectedVerificationRequestTask;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;

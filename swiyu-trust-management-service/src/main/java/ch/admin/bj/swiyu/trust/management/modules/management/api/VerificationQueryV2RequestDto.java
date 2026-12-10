@@ -18,7 +18,7 @@ import tools.jackson.databind.JsonNode;
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "VerificationQueryV2Request")
 @NoArgsConstructor
-public class VerificationQueryV2RequestDto extends V1RequestDto {
+public class VerificationQueryV2RequestDto extends TrustStatementPartnerLinkRequestDto {
 
     @NotNull
     @Schema(description = "The Business Partner ID.")

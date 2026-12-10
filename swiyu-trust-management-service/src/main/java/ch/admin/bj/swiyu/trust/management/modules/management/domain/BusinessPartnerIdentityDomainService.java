@@ -19,6 +19,10 @@ public class BusinessPartnerIdentityDomainService {
     private final BusinessPartnerIdentityRepository businessPartnerIdentityRepository;
     private final DefaultIdentityProperties defaultIdentityProperties;
 
+    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No business partner identity found for id %s".formatted(id));
+    }
+
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public BusinessPartnerIdentity activate(UUID businessPartnerId) {
         var bpi = businessPartnerIdentityRepository
@@ -38,9 +42,5 @@ public class BusinessPartnerIdentityDomainService {
 
         bpi.deactivate();
         return businessPartnerIdentityRepository.save(bpi);
-    }
-
-    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No business partner identity found for id %s".formatted(id));
     }
 }

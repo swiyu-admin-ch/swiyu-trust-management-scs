@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS datastore_entity CASCADE;
+DROP TABLE IF EXISTS non_compliance_list CASCADE;
+DROP TABLE IF EXISTS vc_entity CASCADE;

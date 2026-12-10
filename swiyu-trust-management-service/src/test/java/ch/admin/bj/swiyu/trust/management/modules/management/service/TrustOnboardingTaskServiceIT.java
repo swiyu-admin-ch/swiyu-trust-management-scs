@@ -3,9 +3,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.service;
 import static ch.admin.bj.swiyu.trust.management.modules.common.security.SecurityContextSupport.getCurrentUserName;
 import static ch.admin.bj.swiyu.trust.management.test.TestTransactionSupport.commit;
 import static ch.admin.bj.swiyu.trust.management.test.TrustOnboardingTestData.trustOnboardingSubmissionDto;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.within;
+import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
@@ -30,8 +28,6 @@ import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.event.TiBusinessPartnerIdentityUpdatedEventBuilder;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.MockIssuerClient;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskType;
@@ -77,7 +73,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         JsonJwtDeserializer.class,
         JwtStatementDomainService.class,
         MockAuditPublisherTestConfiguration.class,
-        MockIssuerClient.class,
         OutboxEventPublisher.class,
         StatusListServiceTestConfiguration.class,
         TrustOnboardingTaskService.class,
@@ -98,7 +93,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         IssuerTrustRootProperties.class,
         TrustOnboardingTaskProperties.class,
         IssuerJwtProperties.class,
-        IssuerProperties.class,
         DefaultIdentityProperties.class,
     }
 )
@@ -208,10 +202,7 @@ class TrustOnboardingTaskServiceIT {
         assertThat(task.getDueAt()).isNull();
 
         var statements = repos.trustStatementPartnerLink.findAll();
-        assertThat(statements).hasSize(4);
-        assertThat(
-            statements.stream().filter(s -> s.getType() == TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V1)
-        ).hasSize(2);
+        assertThat(statements).hasSize(2);
         assertThat(
             statements.stream().filter(s -> s.getType() == TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2)
         ).hasSize(2);
@@ -256,10 +247,6 @@ class TrustOnboardingTaskServiceIT {
     void approveWithPreviousTrustOnboarding() {
         // given
         var submission = trustOnboardingSubmissionDto();
-        trustStatementService.issueAndPublishIdentityV1TrustStatement(
-            submission.getPartnerId(),
-            RequestTestData.tsIdentityV1RequestDto(submission.getProofOfPossessions().getFirst().getDid())
-        );
         trustStatementService.issueAndPublishIdentityV2TrustStatement(
             RequestTestData.tsIdentityV2RequestDto(
                 submission.getPartnerId(),
@@ -291,22 +278,10 @@ class TrustOnboardingTaskServiceIT {
         assertThat(task.getDueAt()).isNull();
 
         var statements = repos.trustStatementPartnerLink.findAll();
-        assertThat(statements).hasSize(6);
-        assertThat(
-            statements.stream().filter(s -> s.getType() == TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V1)
-        ).hasSize(3);
+        assertThat(statements).hasSize(3);
         assertThat(
             statements.stream().filter(s -> s.getType() == TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2)
         ).hasSize(3);
-        assertThat(
-            statements
-                .stream()
-                .filter(
-                    s ->
-                        s.getType() == TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V1 &&
-                        s.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE
-                )
-        ).hasSize(2);
         assertThat(
             statements
                 .stream()
@@ -394,8 +369,7 @@ class TrustOnboardingTaskServiceIT {
      * OB_FR_12.9: a rejected voluntary update leaves the organization its trust status "incl. organisation name, UID".
      * The identity must therefore come out of the rejection completely unchanged - not only still ACTIVE, but with the
      * name and the UID it had before, because those are exactly what the partner tried to change.
-     */
-    /**
+     * <p>
      * The whole chain in one run: reject, identity stays active with an unchanged validUntil, the original expiry date
      * passes, the expiry mechanism deactivates it, its statements are revoked. Separate tests of the steps would each
      * pass while the chain is broken in between.

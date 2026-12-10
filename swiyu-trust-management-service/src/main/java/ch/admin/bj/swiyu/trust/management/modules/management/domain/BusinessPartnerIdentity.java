@@ -72,6 +72,7 @@ public class BusinessPartnerIdentity {
     @Version
     private Long version;
 
+    @SuppressWarnings({ "java:S107" })
     public BusinessPartnerIdentity(
         @NotNull UUID partnerId,
         Map<String, String> entityName,

@@ -1,19 +1,13 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness;
 
 import ch.admin.bit.jeap.security.restclient.JeapOAuth2RestClientBuilderFactory;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.BusinessPartnerV2Api;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.IdentifierApi;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.ProtectedVerificationSubmissionApi;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustAddDidsSubmissionInternalApi;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.VcSchemaSubmissionApi;
-import ch.admin.bj.swiyu.trust.client.core.business.internal.api.VqpsSubmissionInternalApi;
+import ch.admin.bj.swiyu.trust.client.core.business.internal.api.*;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.invoker.ApiClient;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 @Configuration
 @RequiredArgsConstructor
@@ -53,8 +47,8 @@ public class CoreBusinessServiceInternalConfig {
     }
 
     @Bean
-    public RestTemplate documentClient(ClientHttpRequestFactory timeoutAwareRequestFactory) {
-        return new RestTemplate(timeoutAwareRequestFactory);
+    public RestClient documentClient(ClientHttpRequestFactory timeoutAwareRequestFactory) {
+        return RestClient.builder().requestFactory(timeoutAwareRequestFactory).build();
     }
 
     @Bean

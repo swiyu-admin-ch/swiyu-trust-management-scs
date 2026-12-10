@@ -18,14 +18,8 @@ import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantAct
 import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantActorFilterDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantActorRequestDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.NonCompliantReasonTextDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantActor;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantActorRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantReasonText;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventLogRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.service.NonComplianceListService;
 import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.MockAuditPublisherTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
@@ -56,7 +50,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         DataJpaTestConfiguration.class,
         NonCompliantActorService.class,
         NonCompliantActorDidsResolver.class,
-        NonComplianceListService.class,
         DomainEventService.class,
         MockAuditPublisherTestConfiguration.class,
     }
@@ -103,6 +96,22 @@ class NonCompliantActorServiceIT {
         var jsonCaptor = ArgumentCaptor.forClass(String.class);
         verify(auditPublisher).nonCompliantActorDeleted(eq(actorId.toString()), eq(version), jsonCaptor.capture());
         assertThat(jsonCaptor.getValue()).isEqualTo(expectedJson);
+    }
+
+    private static BusinessPartnerIdentity businessPartnerIdentity(UUID partnerId, String did) {
+        return new BusinessPartnerIdentity(
+            partnerId,
+            Map.of("default", "Acme AG"),
+            Instant.now(),
+            "CHE-123.456.789",
+            true,
+            "de",
+            BusinessPartnerIdentityStatus.ACTIVE,
+            false,
+            Instant.now().plusSeconds(3600),
+            null,
+            Set.of(did)
+        );
     }
 
     @BeforeEach
@@ -153,7 +162,7 @@ class NonCompliantActorServiceIT {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("at least one reason");
 
-        assertThat(domainEventLogRepository.count()).isEqualTo(0);
+        assertThat(domainEventLogRepository.count()).isZero();
     }
 
     @Test
@@ -211,7 +220,7 @@ class NonCompliantActorServiceIT {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("already exists");
 
-        assertThat(domainEventLogRepository.count()).isEqualTo(0);
+        assertThat(domainEventLogRepository.count()).isZero();
     }
 
     @Test
@@ -235,7 +244,7 @@ class NonCompliantActorServiceIT {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("already exists");
 
-        assertThat(domainEventLogRepository.count()).isEqualTo(0);
+        assertThat(domainEventLogRepository.count()).isZero();
     }
 
     @Test
@@ -405,22 +414,6 @@ class NonCompliantActorServiceIT {
                 e.getEventType() == NON_COMPLIANT_ACTOR_REMOVED &&
                 (e.getNonCompliantActorId().equals(byPartnerId.getId()) ||
                     e.getNonCompliantActorId().equals(byDid.getId()))
-        );
-    }
-
-    private static BusinessPartnerIdentity businessPartnerIdentity(UUID partnerId, String did) {
-        return new BusinessPartnerIdentity(
-            partnerId,
-            Map.of("default", "Acme AG"),
-            Instant.now(),
-            "CHE-123.456.789",
-            true,
-            "de",
-            BusinessPartnerIdentityStatus.ACTIVE,
-            false,
-            Instant.now().plusSeconds(3600),
-            null,
-            Set.of(did)
         );
     }
 }

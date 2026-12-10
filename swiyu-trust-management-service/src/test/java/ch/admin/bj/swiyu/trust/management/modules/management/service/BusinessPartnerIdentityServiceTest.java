@@ -15,7 +15,6 @@ import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.common.date.DateTimeHelper;
 import ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerIdentityNotActiveException;
 import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFoundException;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.IdentityV1RequestDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.IdentityV2RequestDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.ProtectedVerificationAuthorizationV2RequestDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.DefaultIdentityProperties;
@@ -23,6 +22,7 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.D
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
 import ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTestData;
+import ch.admin.bj.swiyu.trust.management.test.TrustStatementPartnerLinkTestData;
 import java.time.Instant;
 import java.time.Period;
 import java.util.*;
@@ -72,6 +72,13 @@ class BusinessPartnerIdentityServiceTest {
     private AuditPublisher auditPublisher;
 
     private BusinessPartnerIdentityService businessPartnerIdentityService;
+
+    private static TrustOnboardingSubmissionDto rejectedSubmission(
+        UUID partnerId,
+        TrustOnboardingSubmissionDto.TypeEnum type
+    ) {
+        return new TrustOnboardingSubmissionDto().id(UUID.randomUUID()).partnerId(partnerId).type(type);
+    }
 
     @BeforeEach
     void setUp() {
@@ -207,13 +214,6 @@ class BusinessPartnerIdentityServiceTest {
         verifyNoInteractions(businessPartnerIdentityRepository, outboxEventPublisher);
     }
 
-    private static TrustOnboardingSubmissionDto rejectedSubmission(
-        UUID partnerId,
-        TrustOnboardingSubmissionDto.TypeEnum type
-    ) {
-        return new TrustOnboardingSubmissionDto().id(UUID.randomUUID()).partnerId(partnerId).type(type);
-    }
-
     @Test
     void deactivate_shouldUpdateStatus() {
         var bpi = BusinessPartnerIdentityTestData.newDefaultBusinessPartnerIdentity(
@@ -246,7 +246,9 @@ class BusinessPartnerIdentityServiceTest {
         assertThat(event.getIdentity()).isNotNull();
         assertThat(event.getType()).isNotNull();
         assertThat(event.getType().getName()).isEqualTo("TiBusinessPartnerIdentityDeactivatedEvent");
-        assertThat(event.getType().getVersion()).isEqualTo("2.0.0");
+        assertThat(event.getType().getVersion()).isEqualTo(
+            TiBusinessPartnerIdentityDeactivatedEvent.TypeRef.MESSAGE_TYPE_VERSION
+        );
         assertThat(event.getPublisher().getService()).isEqualTo("swiyu-trust-management-service");
 
         var payload = event.getPayload();
@@ -272,9 +274,9 @@ class BusinessPartnerIdentityServiceTest {
             )
         ).thenReturn(
             List.of(
-                BusinessPartnerIdentityTestData.partnerLinkIdentityV1("subject1V1"),
-                BusinessPartnerIdentityTestData.partnerLinkIdentityV1("subject2V1"),
-                BusinessPartnerIdentityTestData.partnerLinkIdentityV2("Some-did")
+                TrustStatementPartnerLinkTestData.generateIdTs(null, "subject1"),
+                TrustStatementPartnerLinkTestData.generateIdTs(null, "subject2"),
+                TrustStatementPartnerLinkTestData.generateIdTs(null, "Some-did")
             )
         );
 
@@ -306,55 +308,6 @@ class BusinessPartnerIdentityServiceTest {
         businessPartnerIdentityService.issueTrustStatements(bpi.getId());
 
         assertThat(bpi.getLastIssuanceAt()).isCloseTo(Instant.now(), within(ofSeconds(1)));
-    }
-
-    @Test
-    void issueTrustStatement_shouldCallIssueAndPublishIdTSV1WithTheRightValues() {
-        var bpi = BusinessPartnerIdentityTestData.newDefaultBusinessPartnerIdentity(
-            BusinessPartnerIdentityStatus.ACTIVE
-        );
-        when(businessPartnerIdentityRepository.findById(bpi.getId())).thenReturn(Optional.of(bpi));
-
-        when(defaultStatementProperties.timeToLive()).thenReturn(Period.ofMonths(6));
-
-        businessPartnerIdentityService.issueTrustStatements(bpi.getId());
-
-        var captor = ArgumentCaptor.forClass(IdentityV1RequestDto.class);
-        verify(trustStatementService).issueAndPublishIdentityV1TrustStatement(eq(bpi.getId()), captor.capture());
-        var request = captor.getValue();
-
-        assertThat(request.getEntityName()).containsExactlyEntriesOf(BUSINESS_PARTNER_NAME);
-        assertThat(request.getIsStateActor()).isFalse();
-        assertThat(request.getRegistryIds()).hasSize(1);
-        assertThat(request.getRegistryIds().getFirst().type()).isEqualTo("UID");
-        assertThat(request.getRegistryIds().getFirst().value()).isEqualTo("CHE-123-456-789");
-        assertThat(request.getValidFrom()).isCloseTo(Instant.now(), within(ofSeconds(1)));
-        assertThat(request.getValidUntil()).isCloseTo(
-            DateTimeHelper.today().plusMonths(6).toInstant(),
-            within(ofDays(1))
-        );
-    }
-
-    @Test
-    void issueTrustStatementWithBpiValidUntil1MonthLater_shouldIssueAndPublishIdTSV1WithStatementValidUntil1MonthLater() {
-        var bpi = BusinessPartnerIdentityTestData.newDefaultBusinessPartnerIdentity(
-            BusinessPartnerIdentityStatus.ACTIVE
-        );
-        bpi.activate(Period.ofMonths(1));
-        when(businessPartnerIdentityRepository.findById(bpi.getId())).thenReturn(Optional.of(bpi));
-
-        when(defaultStatementProperties.timeToLive()).thenReturn(Period.ofMonths(6));
-
-        businessPartnerIdentityService.issueTrustStatements(bpi.getId());
-
-        var captor = ArgumentCaptor.forClass(IdentityV1RequestDto.class);
-        verify(trustStatementService).issueAndPublishIdentityV1TrustStatement(any(), captor.capture());
-        var request = captor.getValue();
-
-        assertThat(request.getValidUntil()).isCloseTo(
-            DateTimeHelper.today().plusMonths(1).toInstant(),
-            within(ofDays(1))
-        );
     }
 
     @Test

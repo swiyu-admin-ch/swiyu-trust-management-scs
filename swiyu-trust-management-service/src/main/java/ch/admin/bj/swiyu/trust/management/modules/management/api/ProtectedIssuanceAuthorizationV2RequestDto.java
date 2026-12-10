@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "ProtectedIssuanceAuthorizationV2Request")
 @NoArgsConstructor
-public class ProtectedIssuanceAuthorizationV2RequestDto extends V1RequestDto {
+public class ProtectedIssuanceAuthorizationV2RequestDto extends TrustStatementPartnerLinkRequestDto {
 
     @NotNull
     @Schema(description = "The Business Partner ID.")

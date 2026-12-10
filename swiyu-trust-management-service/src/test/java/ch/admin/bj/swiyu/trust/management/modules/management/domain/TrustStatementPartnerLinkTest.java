@@ -17,12 +17,25 @@ class TrustStatementPartnerLinkTest {
 
     private static final UUID PARTNER_ID = UUID.randomUUID();
     private static final UUID STATUS_LIST_METADATA_ID = UUID.randomUUID();
-    private static final UUID TRUST_REGISTRY_ENTRY_ID = UUID.randomUUID();
-    private static final UUID TRUST_ISSUER_CREDENTIAL_ID = UUID.randomUUID();
     private static final UUID PROTECTED_ISSUANCE_AUTHORIZATION_ID = UUID.randomUUID();
     private static final String SUBJECT = "did:example:123";
     private static final Instant VALID_FROM = Instant.parse("2026-01-01T00:00:00Z");
     private static final Instant VALID_UNTIL = Instant.parse("2027-01-01T00:00:00Z");
+
+    private static TrustStatementPartnerLink publishedIdentityV2() {
+        var link = TrustStatementPartnerLink.createIdentityV2(
+            PARTNER_ID,
+            SUBJECT,
+            VALID_FROM,
+            VALID_UNTIL,
+            Map.of("default", "Acme AG"),
+            List.of(new IdentityV2Details.RegistryId("uid", "CHE-123.456.789")),
+            true,
+            new StatusListEntry(STATUS_LIST_METADATA_ID, 7)
+        );
+        link.persistReferencesAfterPublicationSucceeded(ACTIVE);
+        return link;
+    }
 
     @Test
     void convertToTombstone_removesPartnerContentAndKeepsTheStatusListReference() {
@@ -34,8 +47,6 @@ class TrustStatementPartnerLinkTest {
         assertThat(link.getStatus()).isEqualTo(INACTIVE);
         assertThat(link.getSubject()).isNull();
         assertThat(link.getDetails()).isNull();
-        assertThat(link.getTrustRegistryEntryId()).isNull();
-        assertThat(link.getTrustIssuerCredentialId()).isNull();
         assertThat(link.getPartnerId()).isEqualTo(PARTNER_ID);
         assertThat(link.getStatusListMetadataId()).isEqualTo(STATUS_LIST_METADATA_ID);
         assertThat(link.getStatusListIndex()).isEqualTo(7);
@@ -58,7 +69,7 @@ class TrustStatementPartnerLinkTest {
             new StatusListEntry(STATUS_LIST_METADATA_ID, 3),
             PROTECTED_ISSUANCE_AUTHORIZATION_ID
         );
-        link.persistReferencesAfterPublicationSucceeded(TRUST_ISSUER_CREDENTIAL_ID, TRUST_REGISTRY_ENTRY_ID, ACTIVE);
+        link.persistReferencesAfterPublicationSucceeded(ACTIVE);
 
         link.convertToTombstone();
 
@@ -80,20 +91,5 @@ class TrustStatementPartnerLinkTest {
         assertThat(link.getSubject()).isNull();
         assertThat(link.getDetails()).isNull();
         assertThat(link.getStatusListIndex()).isEqualTo(7);
-    }
-
-    private static TrustStatementPartnerLink publishedIdentityV2() {
-        var link = TrustStatementPartnerLink.createIdentityV2(
-            PARTNER_ID,
-            SUBJECT,
-            VALID_FROM,
-            VALID_UNTIL,
-            Map.of("default", "Acme AG"),
-            List.of(new IdentityV2Details.RegistryId("uid", "CHE-123.456.789")),
-            true,
-            new StatusListEntry(STATUS_LIST_METADATA_ID, 7)
-        );
-        link.persistReferencesAfterPublicationSucceeded(TRUST_ISSUER_CREDENTIAL_ID, TRUST_REGISTRY_ENTRY_ID, ACTIVE);
-        return link;
     }
 }

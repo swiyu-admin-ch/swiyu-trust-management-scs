@@ -2,16 +2,10 @@ package ch.admin.bj.swiyu.trust.management.test;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventLogRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.DeleteBusinessPartnerTaskRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.ProtectedVerificationRequestTaskRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustAddDidTaskRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTaskRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreEntityRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.NonComplianceListRepository;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.*;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.StatementRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.VcEntityRepository;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.VcSchemaRepository;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.test.context.transaction.TestTransaction;
@@ -30,7 +24,6 @@ public class TestRepositories {
 
     public final NonCompliantActorRepository nonCompliantActor;
     public final DomainEventLogRepository domainEventLog;
-    public final NonComplianceListRepository nonComplianceList;
     public final TrustStatementPartnerLinkRepository trustStatementPartnerLink;
     public final BusinessPartnerIdentityRepository businessPartnerIdentity;
     public final BusinessPartnerRepository businessPartner;
@@ -48,8 +41,6 @@ public class TestRepositories {
     public final ProtectedIssuanceAuthorizationRepository protectedIssuanceAuthorization;
     public final ProtectedIssuanceEntryRepository protectedIssuanceEntry;
     public final VcSchemaRepository vcSchema;
-    public final VcEntityRepository vcEntity;
-    public final DatastoreEntityRepository datastoreEntity;
 
     /**
      * Opens a new Transaction. Might be useful if there are multiple transactions are needed within a test.
@@ -61,5 +52,11 @@ public class TestRepositories {
     public void commit() {
         TestTransaction.flagForCommit();
         TestTransaction.end();
+    }
+
+    public StatusListEntry generateStatusListEntry() {
+        var statusListId = UUID.randomUUID();
+        this.statusListMetadata.save(new StatusListMetadata(statusListId, "http://test.status.registry.local", 1));
+        return new StatusListEntry(statusListId, 0);
     }
 }

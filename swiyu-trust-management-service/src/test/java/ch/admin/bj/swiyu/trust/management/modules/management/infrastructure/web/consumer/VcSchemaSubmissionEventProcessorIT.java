@@ -1,18 +1,11 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.infrastructure.web.consumer;
 
-import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditTestSupport.assertAuditedObject;
-import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditTestSupport.assertBusinessPartnerId;
-import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditTestSupport.assertJsonObjectData;
-import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditTestSupport.assertValueObjectData;
-import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditTestSupport.clearDeferredMessages;
+import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditTestSupport.*;
 import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditUseCase.VC_SCHEMA_PUBLISHED;
 import static ch.admin.bj.swiyu.trust.management.modules.common.persistence.TransactionManagerNames.MANAGEMENT_TRANSACTION_MANAGER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import ch.admin.bit.jeap.audit.record.create.CreateAuditRecordCommand;
 import ch.admin.bit.jeap.messaging.kafka.interceptor.JeapKafkaMessageCallback;
@@ -68,56 +61,6 @@ class VcSchemaSubmissionEventProcessorIT {
     @Autowired
     @Qualifier(MANAGEMENT_TRANSACTION_MANAGER)
     PlatformTransactionManager managementTransactionManager;
-
-    @BeforeEach
-    void setUp() {
-        reset(kafkaMsgCallback);
-        new TransactionTemplate(managementTransactionManager).executeWithoutResult(_ ->
-            clearDeferredMessages(deferredMessageRepository)
-        );
-    }
-
-    @Test
-    @WithJeapAuthenticationToken(username = "test")
-    void shouldPublishSucceededEvent_whenSchemaPublicationSucceeds() {
-        var submissionId = UUID.randomUUID();
-        var partnerId = UUID.randomUUID();
-        var submission = new VcSchemaSubmissionDto()
-            .id(submissionId)
-            .version(1L)
-            ._file("{\"vct\":\"https://trust-reg.trust-infra.swiyu.admin.ch/api/v1/vc-schema/mySchema\"}")
-            .partnerId(partnerId);
-
-        when(vcSchemaSubmissionInternalApiApi.getVcSchemaSubmission(submissionId)).thenReturn(submission);
-
-        var event = TiVcSchemaSubmissionAcceptedEventBuilder.create().vcSchemaSubmissionId(submissionId).build();
-
-        processor.processVcSchemaSubmissionAccepted(event);
-
-        var sentMessages = captureAllSentMessages(kafkaMsgCallback, 2);
-        verifyTiVcSchemaPublicationSucceededEventWasSent(sentMessages, submissionId);
-        verifyVcSchemaPublishedAudit(sentMessages, submissionId, partnerId, submission);
-        assertThat(deferredMessageRepository.findAll()).hasSizeGreaterThanOrEqualTo(2);
-    }
-
-    @Test
-    void shouldPublishFailedEvent_whenSchemaPublicationFails() {
-        var submissionId = UUID.randomUUID();
-        var submission = new VcSchemaSubmissionDto()
-            .id(submissionId)
-            .version(1L)
-            ._file("{\"invalid\":true}")
-            .partnerId(UUID.randomUUID());
-
-        when(vcSchemaSubmissionInternalApiApi.getVcSchemaSubmission(submissionId)).thenReturn(submission);
-
-        var event = TiVcSchemaSubmissionAcceptedEventBuilder.create().vcSchemaSubmissionId(submissionId).build();
-        //        messagingSecurityContext.setPreferredUser(event.getPublisher());
-
-        processor.processVcSchemaSubmissionAccepted(event);
-
-        verifyTiVcSchemaPublicationFailedEventWasSent(captureAllSentMessages(kafkaMsgCallback, 1), submissionId);
-    }
 
     private static void verifyTiVcSchemaPublicationSucceededEventWasSent(
         List<Message> sentMessages,
@@ -196,5 +139,54 @@ class VcSchemaSubmissionEventProcessorIT {
         assertBusinessPartnerId(audit, partnerId.toString());
         assertJsonObjectData(audit, VC_SCHEMA_PUBLISHED.getDataJsonFieldName(), AuditMapper.toAuditJson(submission));
         assertValueObjectData(audit, VC_SCHEMA_PUBLISHED.getDataValueFieldName(), submission.getFile());
+    }
+
+    @BeforeEach
+    void setUp() {
+        reset(kafkaMsgCallback);
+        new TransactionTemplate(managementTransactionManager).executeWithoutResult(_ ->
+            clearDeferredMessages(deferredMessageRepository)
+        );
+    }
+
+    @Test
+    @WithJeapAuthenticationToken(username = "test")
+    void shouldPublishSucceededEvent_whenSchemaPublicationSucceeds() {
+        var submissionId = UUID.randomUUID();
+        var partnerId = UUID.randomUUID();
+        var submission = new VcSchemaSubmissionDto()
+            .id(submissionId)
+            .version(1L)
+            ._file("{\"vct\":\"https://trust-reg.trust-infra.swiyu.admin.ch/api/v1/vc-schema/mySchema\"}")
+            .partnerId(partnerId);
+
+        when(vcSchemaSubmissionInternalApiApi.getVcSchemaSubmission(submissionId)).thenReturn(submission);
+
+        var event = TiVcSchemaSubmissionAcceptedEventBuilder.create().vcSchemaSubmissionId(submissionId).build();
+
+        processor.processVcSchemaSubmissionAccepted(event);
+
+        var sentMessages = captureAllSentMessages(kafkaMsgCallback, 2);
+        verifyTiVcSchemaPublicationSucceededEventWasSent(sentMessages, submissionId);
+        verifyVcSchemaPublishedAudit(sentMessages, submissionId, partnerId, submission);
+        assertThat(deferredMessageRepository.findAll()).hasSizeGreaterThanOrEqualTo(2);
+    }
+
+    @Test
+    void shouldPublishFailedEvent_whenSchemaPublicationFails() {
+        var submissionId = UUID.randomUUID();
+        var submission = new VcSchemaSubmissionDto()
+            .id(submissionId)
+            .version(1L)
+            ._file("{\"invalid\":true}")
+            .partnerId(UUID.randomUUID());
+
+        when(vcSchemaSubmissionInternalApiApi.getVcSchemaSubmission(submissionId)).thenReturn(submission);
+
+        var event = TiVcSchemaSubmissionAcceptedEventBuilder.create().vcSchemaSubmissionId(submissionId).build();
+
+        processor.processVcSchemaSubmissionAccepted(event);
+
+        verifyTiVcSchemaPublicationFailedEventWasSent(captureAllSentMessages(kafkaMsgCallback, 1), submissionId);
     }
 }

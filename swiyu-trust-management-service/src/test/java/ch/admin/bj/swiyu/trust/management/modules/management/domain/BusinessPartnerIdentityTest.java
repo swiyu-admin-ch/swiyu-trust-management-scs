@@ -9,6 +9,17 @@ import org.junit.jupiter.api.Test;
 
 class BusinessPartnerIdentityTest {
 
+    private static BusinessPartnerIdentityRelevantInformationUpdate update(Boolean isRegisteredInCommercialRegister) {
+        return new BusinessPartnerIdentityRelevantInformationUpdate(
+            Map.of("default", "Test Partner"),
+            "CHE-123-456-789",
+            isRegisteredInCommercialRegister,
+            "de-CH",
+            false,
+            Set.of("did:proven")
+        );
+    }
+
     @Test
     void applyRelevantInformationUpdate_isRegisteredInCommercialRegisterNull_keepsCurrentValue() {
         // Given - an identity of a partner that is registered in the commercial register
@@ -45,16 +56,5 @@ class BusinessPartnerIdentityTest {
 
         // Then
         assertThat(bpi.getTrustedIdentifier()).containsExactly("did:proven");
-    }
-
-    private static BusinessPartnerIdentityRelevantInformationUpdate update(Boolean isRegisteredInCommercialRegister) {
-        return new BusinessPartnerIdentityRelevantInformationUpdate(
-            Map.of("default", "Test Partner"),
-            "CHE-123-456-789",
-            isRegisteredInCommercialRegister,
-            "de-CH",
-            false,
-            Set.of("did:proven")
-        );
     }
 }

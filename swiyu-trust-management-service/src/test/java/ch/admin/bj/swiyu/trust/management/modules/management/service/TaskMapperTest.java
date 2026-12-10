@@ -14,23 +14,14 @@ import ch.admin.bj.swiyu.trust.management.modules.management.api.task.TrustOnboa
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.TrustOnboardingTaskDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.TrustOnboardingTaskTypeDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.TaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.DeleteBusinessPartnerTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.ProtectedVerificationRequestTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.Task;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustAddDidTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.*;
 import ch.admin.bj.swiyu.trust.management.test.TaskTestData;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,6 +29,50 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class TaskMapperTest {
+
+    private static Stream<Arguments> onboardingTasksOfEveryType() {
+        return Stream.of(
+            Arguments.of(TaskTestData.trustOnboardingTask(), TrustOnboardingTaskTypeDto.REGISTRATION),
+            Arguments.of(TaskTestData.profileChangeTask(), TrustOnboardingTaskTypeDto.PROFILE_CHANGE),
+            Arguments.of(TaskTestData.renewalTask(), TrustOnboardingTaskTypeDto.RENEWAL)
+        );
+    }
+
+    private static List<TaskListItemTestCase> taskListItemTestCases() {
+        var submissionId = UUID.randomUUID();
+        var onboardingTask = trustOnboardingTask();
+        var protectedVerificationTask = new ProtectedVerificationRequestTask(
+            UUID.randomUUID(),
+            Map.of("de-CH", "Partner"),
+            submissionId,
+            Instant.now(),
+            Instant.now()
+        );
+
+        var addDidTask = new TrustAddDidTask(
+            UUID.randomUUID(),
+            Map.of("de-CH", "Partner"),
+            submissionId,
+            "did:example:permission",
+            Instant.now(),
+            Instant.now()
+        );
+
+        return List.of(
+            new TaskListItemTestCase(onboardingTask, onboardingTask.getTrustOnboardingSubmissionId()),
+            new TaskListItemTestCase(protectedVerificationTask, submissionId),
+            new TaskListItemTestCase(addDidTask, submissionId),
+            new TaskListItemTestCase(
+                new DeleteBusinessPartnerTask(
+                    UUID.randomUUID(),
+                    "Partner",
+                    Instant.now(),
+                    Instant.now().plusSeconds(300)
+                ),
+                null
+            )
+        );
+    }
 
     @ParameterizedTest
     @MethodSource("taskListItemTestCases")
@@ -108,14 +143,6 @@ class TaskMapperTest {
 
         // Then - typed, so the UI switches over the three flows instead of comparing strings
         assertThat(result.taskType()).isEqualTo(expectedTaskType);
-    }
-
-    private static Stream<Arguments> onboardingTasksOfEveryType() {
-        return Stream.of(
-            Arguments.of(TaskTestData.trustOnboardingTask(), TrustOnboardingTaskTypeDto.REGISTRATION),
-            Arguments.of(TaskTestData.profileChangeTask(), TrustOnboardingTaskTypeDto.PROFILE_CHANGE),
-            Arguments.of(TaskTestData.renewalTask(), TrustOnboardingTaskTypeDto.RENEWAL)
-        );
     }
 
     @Test
@@ -301,42 +328,6 @@ class TaskMapperTest {
         assertThat(result.contacts()).hasSize(2);
         assertThat(result.contacts().get(1).name()).isEqualTo("Bob Valid");
         assertThat(result.contacts().get(1).type()).isEqualTo(TrustOnboardingTaskContactTypeDto.AUTHORISED_SIGNATORY);
-    }
-
-    private static List<TaskListItemTestCase> taskListItemTestCases() {
-        var submissionId = UUID.randomUUID();
-        var onboardingTask = trustOnboardingTask();
-        var protectedVerificationTask = new ProtectedVerificationRequestTask(
-            UUID.randomUUID(),
-            Map.of("de-CH", "Partner"),
-            submissionId,
-            Instant.now(),
-            Instant.now()
-        );
-
-        var addDidTask = new TrustAddDidTask(
-            UUID.randomUUID(),
-            Map.of("de-CH", "Partner"),
-            submissionId,
-            "did:example:permission",
-            Instant.now(),
-            Instant.now()
-        );
-
-        return List.of(
-            new TaskListItemTestCase(onboardingTask, onboardingTask.getTrustOnboardingSubmissionId()),
-            new TaskListItemTestCase(protectedVerificationTask, submissionId),
-            new TaskListItemTestCase(addDidTask, submissionId),
-            new TaskListItemTestCase(
-                new DeleteBusinessPartnerTask(
-                    UUID.randomUUID(),
-                    "Partner",
-                    Instant.now(),
-                    Instant.now().plusSeconds(300)
-                ),
-                null
-            )
-        );
     }
 
     private record TaskListItemTestCase(Task task, UUID submissionId) {}

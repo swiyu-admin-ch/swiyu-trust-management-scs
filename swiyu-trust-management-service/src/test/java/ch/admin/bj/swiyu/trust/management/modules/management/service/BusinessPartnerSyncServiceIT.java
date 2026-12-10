@@ -49,6 +49,16 @@ class BusinessPartnerSyncServiceIT {
     @MockitoBean
     private BusinessPartnerV2Api businessPartnerApi;
 
+    private static BusinessPartnerDto dto() {
+        return new BusinessPartnerDto()
+            .id(PARTNER_ID)
+            .entityName(Map.of(DEFAULT_KEY, NAME))
+            .uid("CHE-123.456.789")
+            .type(BusinessPartnerTypeDto.BUSINESS)
+            .createdAt(Instant.now())
+            .updatedAt(Instant.now());
+    }
+
     @Test
     void syncPartner_createsTheProjectionWhenItDoesNotExistYet() {
         when(businessPartnerApi.getBusinessPartner(PARTNER_ID)).thenReturn(dto().hardDeleteAllowed(true));
@@ -121,15 +131,5 @@ class BusinessPartnerSyncServiceIT {
             .hasMessageContaining("CORE_BUSINESS_SERVICE");
 
         assertThat(repos.businessPartner.findById(PARTNER_ID)).isEmpty();
-    }
-
-    private static BusinessPartnerDto dto() {
-        return new BusinessPartnerDto()
-            .id(PARTNER_ID)
-            .entityName(Map.of(DEFAULT_KEY, NAME))
-            .uid("CHE-123.456.789")
-            .type(BusinessPartnerTypeDto.BUSINESS)
-            .createdAt(Instant.now())
-            .updatedAt(Instant.now());
     }
 }

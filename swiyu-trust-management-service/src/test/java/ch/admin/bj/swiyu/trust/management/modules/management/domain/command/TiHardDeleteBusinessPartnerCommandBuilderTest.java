@@ -8,11 +8,22 @@ import ch.admin.bj.swiyu.messagetype.ti.common.AuditUser;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
+@SuppressWarnings(
+    {
+        "java:S5778", // Ignore "Only one method invocation is expected when testing runtime exceptions" for event builder chain
+    }
+)
 class TiHardDeleteBusinessPartnerCommandBuilderTest {
 
     private static final UUID PARTNER_ID = UUID.randomUUID();
     private static final String REQUESTER_ID = "47443696:Mustermann,Max";
     private static final String ISSUER = "https://issuer.test/realms/swiyu";
+
+    private static TiHardDeleteBusinessPartnerCommandBuilder builder() {
+        return TiHardDeleteBusinessPartnerCommandBuilder.create()
+            .businessPartnerId(PARTNER_ID)
+            .requester(REQUESTER_ID, ISSUER);
+    }
 
     @Test
     void build_carriesThePartnerAndTheRequesterAsTrigger() {
@@ -46,11 +57,5 @@ class TiHardDeleteBusinessPartnerCommandBuilderTest {
         assertThatThrownBy(() ->
             TiHardDeleteBusinessPartnerCommandBuilder.create().businessPartnerId(PARTNER_ID).build()
         ).isInstanceOf(AvroMessageBuilderException.class);
-    }
-
-    private static TiHardDeleteBusinessPartnerCommandBuilder builder() {
-        return TiHardDeleteBusinessPartnerCommandBuilder.create()
-            .businessPartnerId(PARTNER_ID)
-            .requester(REQUESTER_ID, ISSUER);
     }
 }

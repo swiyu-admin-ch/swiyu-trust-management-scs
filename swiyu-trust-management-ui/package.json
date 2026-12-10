@@ -1,6 +1,6 @@
 {
   "name": "swiyu-trust-management-ui",
-  "version": "5.7.13",
+  "version": "6.0.1",
   "private": true,
   "scripts": {
     "build": "ng build",

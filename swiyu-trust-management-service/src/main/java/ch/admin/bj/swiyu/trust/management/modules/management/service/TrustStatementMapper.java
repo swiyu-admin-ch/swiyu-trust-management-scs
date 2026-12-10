@@ -7,10 +7,10 @@ import ch.admin.bj.swiyu.trust.client.core.business.internal.model.ProofOfPosses
 import ch.admin.bj.swiyu.trust.client.core.business.internal.model.TrustOnboardingSubmissionDto;
 import ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.*;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerVcStatus;
-import ch.admin.bj.swiyu.trust.management.modules.registry.api.DatastoreStatusDto;
 import ch.admin.bj.swiyu.trust.management.modules.registry.api.StatementDto;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,7 +39,6 @@ public class TrustStatementMapper {
     public static TrustStatementPartnerLinkDto toTrustStatementPartnerLinkDto(
         ObjectMapper objectMapper,
         TrustStatementPartnerLink source,
-        IssuerVcStatus issuerVcStatus,
         TrustRegistryStatusDto trustRegistryStatus
     ) {
         var target = new TrustStatementPartnerLinkDto();
@@ -53,7 +52,6 @@ public class TrustStatementMapper {
         target.setLastModifiedBy(source.getAudit().getLastModifiedBy());
         target.setCreatedAt(source.getAudit().getCreatedAt());
         target.setCreatedBy(source.getAudit().getCreatedBy());
-        target.setVcStatus(toVcStatusDto(issuerVcStatus));
         target.setTrustRegistryStatus(trustRegistryStatus);
         target.setDetails(toAdditionalPropertiesMap(objectMapper, source.getDetails()));
         return target;
@@ -95,14 +93,7 @@ public class TrustStatementMapper {
         return result;
     }
 
-    public static Map<String, String> toIdentityV2LanguageMap(Map<String, String> source) {
-        if (source == null) {
-            return emptyMap();
-        }
-        return new LinkedHashMap<>(source);
-    }
-
-    public static Map<String, String> toVerificationQueryV2LanguageMap(Map<String, String> source) {
+    public static Map<String, String> toLanguageMap(Map<String, String> source) {
         if (source == null) {
             return emptyMap();
         }
@@ -115,18 +106,8 @@ public class TrustStatementMapper {
         return new VerificationQueryV2Details.VerificationRequestObject(source.type(), source.scope(), source.query());
     }
 
-    public static Map<String, String> toProtectedIssuanceAuthorizationV2DetailsLanguageMap(Map<String, String> source) {
-        if (source == null) {
-            return emptyMap();
-        }
-        return new LinkedHashMap<>(source);
-    }
-
     public static TrustStatementTypeDto toTrustStatementTypeDto(TrustStatementPartnerLinkType type) {
         return switch (type) {
-            case TRUST_STATEMENT_IDENTITY_V1 -> TrustStatementTypeDto.IDENTITY_V1;
-            case TRUST_STATEMENT_ISSUANCE_V1 -> TrustStatementTypeDto.ISSUANCE_V1;
-            case TRUST_STATEMENT_VERIFICATION_V1 -> TrustStatementTypeDto.VERIFICATION_V1;
             case TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2 -> TrustStatementTypeDto.PROTECTED_VERIFICATION_AUTHORIZATION_V2;
             case TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2 -> TrustStatementTypeDto.PROTECTED_ISSUANCE_AUTHORIZATION_V2;
             case TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2 -> TrustStatementTypeDto.NON_COMPLIANCE_V2;
@@ -139,9 +120,6 @@ public class TrustStatementMapper {
 
     public static TrustStatementPartnerLinkType toTrustStatementType(TrustStatementTypeDto type) {
         return switch (type) {
-            case IDENTITY_V1 -> TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V1;
-            case ISSUANCE_V1 -> TrustStatementPartnerLinkType.TRUST_STATEMENT_ISSUANCE_V1;
-            case VERIFICATION_V1 -> TrustStatementPartnerLinkType.TRUST_STATEMENT_VERIFICATION_V1;
             case PROTECTED_VERIFICATION_AUTHORIZATION_V2 -> TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2;
             case PROTECTED_ISSUANCE_AUTHORIZATION_V2 -> TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2;
             case NON_COMPLIANCE_V2 -> TrustStatementPartnerLinkType.TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2;
@@ -194,33 +172,12 @@ public class TrustStatementMapper {
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(sort));
     }
 
-    public static TrustRegistryStatusDto toTrustRegistryStatusDto(DatastoreStatusDto source) {
-        return switch (source) {
-            case ACTIVE -> TrustRegistryStatusDto.ACTIVE;
-            case DEACTIVATED -> TrustRegistryStatusDto.INACTIVE;
-            case null -> TrustRegistryStatusDto.UNKNOWN;
-            default -> TrustRegistryStatusDto.OTHER;
-        };
-    }
-
     public static TrustRegistryStatusDto toTrustRegistryStatusDto(StatementDto source) {
         var ret = TrustRegistryStatusDto.ACTIVE;
         if (!source.isActiveInStatusList() || source.isSoftDeleted()) {
             ret = TrustRegistryStatusDto.INACTIVE;
         }
         return ret;
-    }
-
-    public static List<IdentityV1Details.RegistryId> toIdentityV1RegistryIds(
-        List<IdentityV1RequestDto.RegistryIdDto> source
-    ) {
-        if (source == null) {
-            return emptyList();
-        }
-        return source
-            .stream()
-            .map(registryId -> new IdentityV1Details.RegistryId(registryId.type(), registryId.value()))
-            .toList();
     }
 
     public static List<IdentityV2Details.RegistryId> toIdentityV2RegistryIds(
@@ -254,23 +211,6 @@ public class TrustStatementMapper {
         };
     }
 
-    public static List<IdentityV1RequestDto> toTrustStatementPartnerLinkIdentityV1RequestDtoList(
-        TrustOnboardingSubmissionDto submission,
-        BusinessPartnerIdentity businessPartnerIdentity
-    ) {
-        return submission
-            .getProofOfPossessions()
-            .stream()
-            .map(ProofOfPossessionDto::getDid)
-            .map(did ->
-                BusinessPartnerIdentityMapper.toTrustStatementPartnerLinkIdentityV1RequestDto(
-                    did,
-                    businessPartnerIdentity
-                )
-            )
-            .toList();
-    }
-
     public static List<IdentityV2RequestDto> toTrustStatementPartnerLinkIdentityV2RequestDtoList(
         TrustOnboardingSubmissionDto submission,
         BusinessPartnerIdentity businessPartnerIdentity
@@ -293,8 +233,8 @@ public class TrustStatementMapper {
     ) {
         return new ProtectedIssuanceAuthorizationV2Details.ProtectedIssuanceAuthorization(
             source.vct(),
-            toProtectedIssuanceAuthorizationV2DetailsLanguageMap(source.vctName()),
-            toProtectedIssuanceAuthorizationV2DetailsLanguageMap(source.reason())
+            toLanguageMap(source.vctName()),
+            toLanguageMap(source.reason())
         );
     }
 
@@ -303,14 +243,6 @@ public class TrustStatementMapper {
         TrustStatementDetails data
     ) {
         return data == null ? null : objectMapper.convertValue(data, new TypeReference<>() {});
-    }
-
-    static IssuerVcStatusDto toVcStatusDto(IssuerVcStatus issuerVcStatus) {
-        return switch (issuerVcStatus) {
-            case UNKNOWN -> IssuerVcStatusDto.UNKNOWN;
-            case INVALID -> IssuerVcStatusDto.INVALID;
-            case VALID -> IssuerVcStatusDto.VALID;
-        };
     }
 
     static TrustStatementPartnerLinkStatusDto toTrustStatementPartnerLinkStatusDto(

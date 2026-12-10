@@ -1,13 +1,7 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain;
 
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditMetadata;
-import jakarta.persistence.Column;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EntityListeners;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -34,11 +28,15 @@ public class BusinessPartner {
     @Embedded
     private final AuditMetadata audit = new AuditMetadata();
 
-    /** The core business service partner id, not generated here. */
+    /**
+     * The core business service partner id, not generated here.
+     */
     @Id
     private UUID id;
 
-    /** Flattened from the localized {@code entityName}; the language variants stay in the core business service. */
+    /**
+     * Flattened from the localized {@code entityName}; the language variants stay in the core business service.
+     */
     @Column(name = "partner_name")
     private String name;
 
@@ -47,11 +45,15 @@ public class BusinessPartner {
     @Enumerated(EnumType.STRING)
     private BusinessPartnerType type;
 
-    /** False until a sync says otherwise, so a projection that has never been refreshed offers no deletion. */
+    /**
+     * False until a sync says otherwise, so a projection that has never been refreshed offers no deletion.
+     */
     @NotNull
     private boolean hardDeleteAllowed;
 
-    /** When this projection was last refreshed; the hook for the nightly reconciliation. */
+    /**
+     * When this projection was last refreshed; the hook for the nightly reconciliation.
+     */
     @NotNull
     private Instant syncedAt;
 
@@ -63,7 +65,9 @@ public class BusinessPartner {
         return new BusinessPartner(businessPartnerId);
     }
 
-    /** Overwrites every mirrored attribute, so the projection never mixes two points in time. */
+    /**
+     * Overwrites every mirrored attribute, so the projection never mixes two points in time.
+     */
     public void sync(String name, String uid, BusinessPartnerType type, boolean hardDeleteAllowed, Instant syncedAt) {
         this.name = name;
         this.uid = uid;

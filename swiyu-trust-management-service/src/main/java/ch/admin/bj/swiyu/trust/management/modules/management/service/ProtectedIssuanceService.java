@@ -38,6 +38,22 @@ public class ProtectedIssuanceService {
     // ProtectedIssuanceEntry operations
     // ------------------------------------------------------------------
 
+    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No BusinessPartnerIdentity found for id %s".formatted(id));
+    }
+
+    private static Supplier<ResourceNotFoundException> protectedIssuanceEntryNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No ProtectedIssuanceEntry found for id %s".formatted(id));
+    }
+
+    private static Supplier<ResourceNotFoundException> protectedIssuanceEntryNotFound(String vct) {
+        return () -> new ResourceNotFoundException("No ProtectedIssuanceEntry found for vct %s".formatted(vct));
+    }
+
+    private static Supplier<ResourceNotFoundException> protectedIssuanceAuthorizationNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No ProtectedIssuanceAuthorization found for id %s".formatted(id));
+    }
+
     @Transactional(readOnly = true, transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public ProtectedIssuanceEntryDto getProtectedIssuanceEntry(@NotNull UUID id) {
         var protectedIssuanceEntry = this.protectedIssuanceEntryRepository.findById(id).orElseThrow(
@@ -94,11 +110,15 @@ public class ProtectedIssuanceService {
         return ProtectedIssuanceEntryMapper.toProtectedIssuanceEntryDto(saved);
     }
 
+    // ------------------------------------------------------------------
+    // ProtectedIssuanceAuthorization operations
+    // ------------------------------------------------------------------
+
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public void deleteProtectedIssuanceEntry(@Valid @NotNull UUID id, String currentUserFullName) {
         var authorizations = protectedIssuanceAuthorizationRepository.findAllByProtectedIssuanceEntryId(id);
         for (var authorization : authorizations) {
-            removeAuthorization(authorization.getId(), currentUserFullName);
+            _removeAuthorization(authorization.getId(), currentUserFullName);
         }
         this.protectedIssuanceEntryRepository.deleteById(id);
         this.domainEventService.protectedIssuanceEntryRemoved(id, currentUserFullName);
@@ -150,10 +170,6 @@ public class ProtectedIssuanceService {
         var entry = protectedIssuanceEntryRepository.findById(authorization.getProtectedIssuanceEntryId()).orElse(null);
         return ProtectedIssuanceEntryMapper.toProtectedIssuanceAuthorizationDto(authorization, entry);
     }
-
-    // ------------------------------------------------------------------
-    // ProtectedIssuanceAuthorization operations
-    // ------------------------------------------------------------------
 
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public ProtectedIssuanceAuthorizationDto addAuthorization(
@@ -213,6 +229,10 @@ public class ProtectedIssuanceService {
 
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public void removeAuthorization(@NotNull UUID protectedIssuanceAuthorizationId, String currentUserFullName) {
+        _removeAuthorization(protectedIssuanceAuthorizationId, currentUserFullName);
+    }
+
+    private void _removeAuthorization(@NotNull UUID protectedIssuanceAuthorizationId, String currentUserFullName) {
         var authorization = protectedIssuanceAuthorizationRepository
             .findById(protectedIssuanceAuthorizationId)
             .orElseThrow(protectedIssuanceAuthorizationNotFound(protectedIssuanceAuthorizationId));
@@ -250,21 +270,5 @@ public class ProtectedIssuanceService {
             protectedIssuanceAuthorizationId,
             businessPartnerIdentityId
         );
-    }
-
-    private static Supplier<ResourceNotFoundException> businessPartnerIdentityNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No BusinessPartnerIdentity found for id %s".formatted(id));
-    }
-
-    private static Supplier<ResourceNotFoundException> protectedIssuanceEntryNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No ProtectedIssuanceEntry found for id %s".formatted(id));
-    }
-
-    private static Supplier<ResourceNotFoundException> protectedIssuanceEntryNotFound(String vct) {
-        return () -> new ResourceNotFoundException("No ProtectedIssuanceEntry found for vct %s".formatted(vct));
-    }
-
-    private static Supplier<ResourceNotFoundException> protectedIssuanceAuthorizationNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No ProtectedIssuanceAuthorization found for id %s".formatted(id));
     }
 }

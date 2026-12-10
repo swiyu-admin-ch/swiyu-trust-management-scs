@@ -1,10 +1,14 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain.task;
 
-import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
-import java.time.*;
-import java.util.*;
-import lombok.*;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Getter

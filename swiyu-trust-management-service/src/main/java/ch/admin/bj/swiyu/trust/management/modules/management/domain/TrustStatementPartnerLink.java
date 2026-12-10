@@ -26,7 +26,6 @@ public class TrustStatementPartnerLink {
     private final AuditMetadata audit = new AuditMetadata();
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     /**
@@ -44,9 +43,6 @@ public class TrustStatementPartnerLink {
 
     @Enumerated(EnumType.STRING)
     private TrustStatementPartnerLinkStatus status;
-
-    private UUID trustRegistryEntryId = null;
-    private UUID trustIssuerCredentialId = null;
 
     @Column(columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
@@ -80,6 +76,7 @@ public class TrustStatementPartnerLink {
         TrustStatementDetails details,
         StatusListEntry statusListEntry
     ) {
+        this.id = UUID.randomUUID();
         this.status = TrustStatementPartnerLinkStatus.CONFIRMED;
         this.partnerId = partnerId;
         this.type = type;
@@ -93,27 +90,6 @@ public class TrustStatementPartnerLink {
             this.statusListIndex = statusListEntry.allocatedIndex();
             this.statusListMetadataId = statusListEntry.statusListMetadataId();
         }
-    }
-
-    public static TrustStatementPartnerLink createIdentityV1(
-        UUID partnerId,
-        String subject,
-        Instant validFrom,
-        Instant validUntil,
-        Map<String, String> entityName,
-        List<IdentityV1Details.RegistryId> registryIds,
-        Boolean isStateActor
-    ) {
-        var type = TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V1;
-        return new TrustStatementPartnerLink(
-            partnerId,
-            type,
-            subject,
-            validFrom,
-            validUntil,
-            new IdentityV1Details(entityName, isStateActor, registryIds),
-            null
-        );
     }
 
     public static TrustStatementPartnerLink createIdentityV2(
@@ -221,44 +197,6 @@ public class TrustStatementPartnerLink {
         return link;
     }
 
-    public static TrustStatementPartnerLink createIssuanceV1(
-        UUID partnerId,
-        String subject,
-        Instant validFrom,
-        Instant validUntil,
-        String canIssue
-    ) {
-        var type = TrustStatementPartnerLinkType.TRUST_STATEMENT_ISSUANCE_V1;
-        return new TrustStatementPartnerLink(
-            partnerId,
-            type,
-            subject,
-            validFrom,
-            validUntil,
-            new IssuanceV1Details(canIssue),
-            null
-        );
-    }
-
-    public static TrustStatementPartnerLink createVerificationV1(
-        UUID partnerId,
-        String subject,
-        Instant validFrom,
-        Instant validUntil,
-        String canVerify
-    ) {
-        var type = TrustStatementPartnerLinkType.TRUST_STATEMENT_VERIFICATION_V1;
-        return new TrustStatementPartnerLink(
-            partnerId,
-            type,
-            subject,
-            validFrom,
-            validUntil,
-            new VerificationV1Details(canVerify),
-            null
-        );
-    }
-
     public static TrustStatementPartnerLink createProtectedIssuanceV2(
         UUID partnerId,
         Instant validFrom,
@@ -278,13 +216,7 @@ public class TrustStatementPartnerLink {
         );
     }
 
-    public void persistReferencesAfterPublicationSucceeded(
-        UUID trustIssuerCredentialId,
-        UUID trustRegistryEntryId,
-        TrustStatementPartnerLinkStatus newStatus
-    ) {
-        this.trustIssuerCredentialId = trustIssuerCredentialId;
-        this.trustRegistryEntryId = trustRegistryEntryId;
+    public void persistReferencesAfterPublicationSucceeded(TrustStatementPartnerLinkStatus newStatus) {
         this.status = newStatus;
     }
 
@@ -310,33 +242,10 @@ public class TrustStatementPartnerLink {
         this.status = TrustStatementPartnerLinkStatus.INACTIVE;
         this.subject = null;
         this.details = null;
-        this.trustRegistryEntryId = null;
-        this.trustIssuerCredentialId = null;
         this.protectedIssuanceAuthorizationId = null;
-    }
-
-    public String getVct() {
-        return getType().getVct();
-    }
-
-    public List<String> getMetadataCredentialSupportedIds() {
-        return getType().getMetadataCredentialSupportedIds();
     }
 
     public boolean isNew() {
         return id == null;
-    }
-
-    public boolean isV2PartnerLink() {
-        return switch (this.type) {
-            case
-                TRUST_STATEMENT_IDENTITY_V2,
-                TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2,
-                TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2,
-                TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2,
-                PUBLIC_STATEMENT_VERIFICATION_QUERY_V2,
-                TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2 -> true;
-            default -> false;
-        };
     }
 }

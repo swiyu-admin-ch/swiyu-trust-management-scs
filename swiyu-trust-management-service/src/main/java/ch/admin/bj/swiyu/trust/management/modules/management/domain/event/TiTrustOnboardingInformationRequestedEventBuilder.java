@@ -2,7 +2,9 @@ package ch.admin.bj.swiyu.trust.management.modules.management.domain.event;
 
 import ch.admin.bit.jeap.domainevent.avro.AvroDomainEventBuilder;
 import ch.admin.bit.jeap.messaging.avro.AvroMessageBuilderException;
-import ch.admin.bj.swiyu.messagetype.ti.*;
+import ch.admin.bj.swiyu.messagetype.ti.TiTrustOnboardingInformationRequestedEvent;
+import ch.admin.bj.swiyu.messagetype.ti.TrustOnboardingInformationRequestedPayload;
+import ch.admin.bj.swiyu.messagetype.ti.TrustOnboardingInformationRequestedReferences;
 import java.time.Instant;
 import java.util.UUID;
 

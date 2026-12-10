@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * @param partnerName The name of the partner as the core business service projection has it - a single string, not a
- *     localized map, because a partner name has no translations.
+ *                    localized map, because a partner name has no translations.
  */
 @Schema(name = "DeleteBusinessPartnerTask")
 public record DeleteBusinessPartnerTaskDto(

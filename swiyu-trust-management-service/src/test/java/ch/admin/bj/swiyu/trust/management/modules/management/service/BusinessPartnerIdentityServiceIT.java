@@ -11,9 +11,6 @@ import ch.admin.bj.swiyu.messagetype.ti.TiBusinessPartnerIdentityDeactivatedEven
 import ch.admin.bj.swiyu.messagetype.ti.TiBusinessPartnerIdentityUpdatedEvent;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.IdentifierApi;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
-import ch.admin.bj.swiyu.trust.client.issuer.management.api.CredentialApi;
-import ch.admin.bj.swiyu.trust.client.issuer.management.model.CredentialStatusTypeDto;
-import ch.admin.bj.swiyu.trust.client.issuer.oid4vci.api.IssuerOid4VciApi;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.AuthorizableFieldDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.BusinessPartnerIdentityFilterDto;
@@ -24,9 +21,6 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.Issue
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerClient;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.MockIssuerClient;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.Statement;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
@@ -76,13 +70,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         BusinessPartnerIdentityService.class,
         BusinessPartnerIdentityEventProcessor.class,
         AsyncTestConfig.class,
-        MockIssuerClient.class,
     }
 )
 @EnableConfigurationProperties(
     {
         IssuerJwtProperties.class,
-        IssuerProperties.class,
         IssuerTrustRootProperties.class,
         TrustOnboardingTaskProperties.class,
         DefaultIdentityProperties.class,
@@ -94,16 +86,7 @@ class BusinessPartnerIdentityServiceIT {
     IdentifierApi identifierApi;
 
     @MockitoBean
-    IssuerClient issuerClient;
-
-    @MockitoBean
     private TrustOnboardingSubmissionApi trustOnboardingSubmissionApi;
-
-    @MockitoBean
-    private CredentialApi credentialApi;
-
-    @MockitoBean
-    private IssuerOid4VciApi issuerOid4VciApi;
 
     @Autowired
     private BusinessPartnerIdentityService businessPartnerIdentityService;
@@ -123,6 +106,22 @@ class BusinessPartnerIdentityServiceIT {
     @Autowired
     private AsyncTestConfig asyncTestConfig;
 
+    private static BusinessPartnerIdentity identity(UUID partnerId) {
+        return new BusinessPartnerIdentity(
+            partnerId,
+            Map.of("default", "Acme AG"),
+            Instant.now(),
+            "CHE-123.456.789",
+            true,
+            "de",
+            BusinessPartnerIdentityStatus.ACTIVE,
+            false,
+            Instant.now().plusSeconds(3600),
+            null,
+            Set.of()
+        );
+    }
+
     @BeforeEach
     void setUp() {
         asyncTestConfig.waitForAsyncOperationsFinished();
@@ -132,13 +131,6 @@ class BusinessPartnerIdentityServiceIT {
         repos.trustStatementPartnerLink.deleteAllInBatch();
         repos.domainEventLog.deleteAllInBatch();
         repos.statement.deleteAllInBatch();
-
-        // Default stubs for the external issuer service
-        when(issuerClient.getStatusListUri()).thenReturn("https://issuer.example.com/status-list");
-        when(issuerClient.issueTrustStatement(any())).thenReturn(
-            new IssuerClient.TrustStatementIssuanceResult(UUID.randomUUID(), IssuerTestData.sdjwt())
-        );
-        when(issuerClient.getCredentialStatus(any())).thenReturn(CredentialStatusTypeDto.ISSUED);
     }
 
     @Test
@@ -187,11 +179,10 @@ class BusinessPartnerIdentityServiceIT {
         var links = repos.trustStatementPartnerLink.findAll();
 
         assertThat(links)
-            .hasSize(3)
+            .hasSize(2)
             .allMatch(l -> l.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE)
             .extracting(TrustStatementPartnerLink::getType)
             .containsExactlyInAnyOrder(
-                TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V1,
                 TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2,
                 TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2
             );
@@ -572,21 +563,5 @@ class BusinessPartnerIdentityServiceIT {
         businessPartnerIdentityService.hardDeleteByPartnerId(partnerId);
 
         verify(auditPublisher, times(1)).businessPartnerIdentityDeleted(anyString(), anyLong(), anyString());
-    }
-
-    private static BusinessPartnerIdentity identity(UUID partnerId) {
-        return new BusinessPartnerIdentity(
-            partnerId,
-            Map.of("default", "Acme AG"),
-            Instant.now(),
-            "CHE-123.456.789",
-            true,
-            "de",
-            BusinessPartnerIdentityStatus.ACTIVE,
-            false,
-            Instant.now().plusSeconds(3600),
-            null,
-            Set.of()
-        );
     }
 }

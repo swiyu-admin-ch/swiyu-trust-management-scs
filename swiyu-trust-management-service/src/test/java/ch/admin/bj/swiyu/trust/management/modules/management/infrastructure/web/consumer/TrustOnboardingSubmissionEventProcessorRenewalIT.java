@@ -72,7 +72,6 @@ class TrustOnboardingSubmissionEventProcessorRenewalIT {
 
         var newStatement = new TrustStatementPartnerLinkDto();
         newStatement.setId(UUID.randomUUID());
-        when(trustStatementService.issueAndPublishIdentityV1TrustStatement(any(), any())).thenReturn(newStatement);
         when(trustStatementService.issueAndPublishIdentityV2TrustStatement(any())).thenReturn(newStatement);
 
         var event = TrustOnboardingTestData.tiTrustOnboardingSubmissionAcceptedEvent();
@@ -132,7 +131,6 @@ class TrustOnboardingSubmissionEventProcessorRenewalIT {
         );
         assertThat(task).isNotNull();
         assertThat(task.getStatus()).isEqualTo(TaskStatus.REJECTED);
-        verify(trustStatementService, never()).issueAndPublishIdentityV1TrustStatement(any(), any());
         verify(trustStatementService, never()).issueAndPublishIdentityV2TrustStatement(any());
 
         // and the identity stays active but was not renewed

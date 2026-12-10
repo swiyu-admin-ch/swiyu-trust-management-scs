@@ -1,11 +1,6 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.Getter;
@@ -34,7 +29,9 @@ import org.hibernate.annotations.Immutable;
 @ToString
 public class BusinessPartnerView {
 
-    /** BP or BPI: the partner id. Both sides key on it, so it is set for every row. */
+    /**
+     * BP or BPI: the partner id. Both sides key on it, so it is set for every row.
+     */
     @Id
     @Column(name = "business_partner_id")
     private UUID businessPartnerId;
@@ -45,10 +42,14 @@ public class BusinessPartnerView {
      */
     private String partnerName;
 
-    /** BP or BPI: the UID of the organisation (commercial register identifier). Whichever side knows it. */
+    /**
+     * BP or BPI: the UID of the organisation (commercial register identifier). Whichever side knows it.
+     */
     private String uid;
 
-    /** BP only: the partner type (e.g. GOV, PRIVATE). Empty until the partner sync has run for this partner. */
+    /**
+     * BP only: the partner type (e.g. GOV, PRIVATE). Empty until the partner sync has run for this partner.
+     */
     @Enumerated(EnumType.STRING)
     private BusinessPartnerType type;
 
@@ -64,25 +65,39 @@ public class BusinessPartnerView {
      */
     private Instant syncedAt;
 
-    /** BPI only: the identity status (e.g. ACTIVE, DEACTIVATED). Empty for a partner that was never onboarded. */
+    /**
+     * BPI only: the identity status (e.g. ACTIVE, DEACTIVATED). Empty for a partner that was never onboarded.
+     */
     @Enumerated(EnumType.STRING)
     private BusinessPartnerIdentityStatus status;
 
-    /** BPI only: when the current identity expires. */
+    /**
+     * BPI only: when the current identity expires.
+     */
     private Instant validUntil;
 
-    /** BPI only: when the identity was last activated. */
+    /**
+     * BPI only: when the identity was last activated.
+     */
     private Instant lastActivated;
 
-    /** BPI only: when an identity trust statement was last issued for this partner. */
+    /**
+     * BPI only: when an identity trust statement was last issued for this partner.
+     */
     private Instant lastIssuanceAt;
 
-    /** BPI only: whether the partner acts on behalf of the state, as recorded on the identity. */
+    /**
+     * BPI only: whether the partner acts on behalf of the state, as recorded on the identity.
+     */
     private Boolean isStateActor;
 
-    /** BPI only: whether the organisation is listed in the commercial register, as recorded on the identity. */
+    /**
+     * BPI only: whether the organisation is listed in the commercial register, as recorded on the identity.
+     */
     private Boolean isRegisteredInCommercialRegister;
 
-    /** BPI only: the language the partner is to be corresponded in. */
+    /**
+     * BPI only: the language the partner is to be corresponded in.
+     */
     private String correspondingLanguage;
 }

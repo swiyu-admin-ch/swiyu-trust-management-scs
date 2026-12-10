@@ -2,7 +2,8 @@ package ch.admin.bj.swiyu.trust.management.modules.management.domain.event;
 
 import ch.admin.bit.jeap.domainevent.avro.AvroDomainEventBuilder;
 import ch.admin.bit.jeap.messaging.avro.AvroMessageBuilderException;
-import ch.admin.bj.swiyu.messagetype.ti.*;
+import ch.admin.bj.swiyu.messagetype.ti.TiVqpsSubmissionAcceptedEvent;
+import ch.admin.bj.swiyu.messagetype.ti.VqpsSubmissionAcceptedPayload;
 import java.util.UUID;
 
 public class TiVqpsSubmissionAcceptedEventBuilder

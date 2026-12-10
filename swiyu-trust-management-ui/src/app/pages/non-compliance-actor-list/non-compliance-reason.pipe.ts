@@ -1,4 +1,4 @@
-import {Pipe, PipeTransform, inject} from '@angular/core';
+import {inject, Pipe, PipeTransform} from '@angular/core';
 import {NonCompliantReasonText} from '../../api/generated';
 import {LocalizeService} from '../../core/i18n/localize.service';
 

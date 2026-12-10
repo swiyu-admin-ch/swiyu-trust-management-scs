@@ -2,15 +2,7 @@ package ch.admin.bj.swiyu.trust.management.modules.offboarding.service;
 
 import ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerDeletionError;
 import ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerNotDeletableException;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerIdentityService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.DomainEventService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.NonCompliantActorPublicationService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.NonCompliantActorService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.ProtectedIssuanceService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatementService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.VcSchemaPartnerLinkService;
+import ch.admin.bj.swiyu.trust.management.modules.management.service.*;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,8 +36,8 @@ public class OffboardingService {
 
     /**
      * @throws BusinessPartnerNotDeletableException when the
-     *     partner still exists locally, i.e. the event arrived before the core business service finished its deletion
-     *     or out of order. The Kafka message is then not acknowledged and is delivered again later.
+     *                                              partner still exists locally, i.e. the event arrived before the core business service finished its deletion
+     *                                              or out of order. The Kafka message is then not acknowledged and is delivered again later.
      */
     public void hardDeleteBusinessPartner(UUID partnerId) {
         if (businessPartnerService.partnerExists(partnerId)) {

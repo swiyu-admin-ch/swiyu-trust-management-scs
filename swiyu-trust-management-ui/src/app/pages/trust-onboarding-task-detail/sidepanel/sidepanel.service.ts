@@ -1,4 +1,4 @@
-import {Injectable, inject} from '@angular/core';
+import {inject, Injectable} from '@angular/core';
 import {ObOffCanvasService} from '@oblique/oblique';
 import {BehaviorSubject, Subject} from 'rxjs';
 import {DeleteBusinessPartnerTask, TaskAction, TaskListItem, TrustOnboardingTask} from '../../../api/generated';
@@ -15,9 +15,9 @@ export class SidepanelService {
   private readonly obOffCanvasService = inject(ObOffCanvasService);
 
   private panelDataSubject = new BehaviorSubject<PanelData | null>(null);
+  panelData$ = this.panelDataSubject.asObservable();
   private reloadTrigger = new Subject<void>();
   reload$ = this.reloadTrigger.asObservable();
-  panelData$ = this.panelDataSubject.asObservable();
 
   openPanel(data: PanelData) {
     this.panelDataSubject.next(data);

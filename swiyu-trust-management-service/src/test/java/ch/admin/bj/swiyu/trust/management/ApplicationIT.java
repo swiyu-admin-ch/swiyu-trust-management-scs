@@ -2,7 +2,6 @@ package ch.admin.bj.swiyu.trust.management;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.when;
 
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -17,16 +16,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.Date;
-import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
-import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @ActiveProfiles("test")
@@ -37,22 +32,6 @@ class ApplicationIT {
 
     @LocalServerPort
     int port;
-
-    @MockitoBean
-    ch.admin.bj.swiyu.trust.client.issuer.management.api.ActuatorApi issuerManagementActuatorApi;
-
-    @MockitoBean
-    ch.admin.bj.swiyu.trust.client.issuer.oid4vci.api.ActuatorApi issuerOid4vciActuatorApi;
-
-    private static Map<String, Object> getHealthResponse(Status statusValue) {
-        return Map.of("status", statusValue.getCode());
-    }
-
-    @BeforeEach
-    void setUp() {
-        when(issuerManagementActuatorApi.health()).thenReturn(getHealthResponse(Status.UP));
-        when(issuerOid4vciActuatorApi.health()).thenReturn(getHealthResponse(Status.UP));
-    }
 
     @Test
     void testHealth() throws URISyntaxException, IOException, InterruptedException, org.json.JSONException {

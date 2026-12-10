@@ -10,7 +10,8 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.D
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.ProtectedVerificationAuthorizationV2Details;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
-import ch.admin.bj.swiyu.trust.management.test.*;
+import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
+import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import com.nimbusds.jwt.SignedJWT;
 import java.text.ParseException;
 import java.time.Instant;

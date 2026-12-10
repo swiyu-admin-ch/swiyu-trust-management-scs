@@ -45,7 +45,6 @@ public class LostStatementsIdentificationJob {
             );
 
             var modifiedStatementCount = lostStatementsIdentificationService.resolveV2Statements();
-            modifiedStatementCount += lostStatementsIdentificationService.resolveV1Statements();
 
             if (modifiedStatementCount > 0) {
                 log.warn("LostStatementsIdentification: finished, edited {} statements", modifiedStatementCount);

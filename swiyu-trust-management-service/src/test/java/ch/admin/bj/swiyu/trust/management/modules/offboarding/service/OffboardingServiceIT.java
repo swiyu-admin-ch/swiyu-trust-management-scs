@@ -1,18 +1,13 @@
 package ch.admin.bj.swiyu.trust.management.modules.offboarding.service;
 
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedVerificationField.AHV_NUMBER;
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus.ACTIVE;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus.INACTIVE;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.STATEMENT_TOMBSTONE;
 import static ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTestData.BUSINESS_PARTNER_NAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.reset;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.IdentifierApi;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
@@ -22,50 +17,17 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.DefaultIdent
 import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.IssuerJwtConfig;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.IssuerJwtProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.DefaultStatementProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartner;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityDomainService;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerType;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.JwtStatementDomainService;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantActor;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantReasonText;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceAuthorization;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceEntry;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedVerificationAuthorization;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.StatusListDomainService;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkValidator;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.Task;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerIdentityService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.DomainEventService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.NonCompliantActorDidsResolver;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.NonCompliantActorPublicationService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.NonCompliantActorService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.ProtectedIssuanceService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatementService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.VcSchemaAuditService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.VcSchemaPartnerLinkService;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreEntity;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.VcEntity;
+import ch.admin.bj.swiyu.trust.management.modules.management.service.*;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.VcSchema;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
-import ch.admin.bj.swiyu.trust.management.modules.registry.service.NonComplianceListService;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.TrustRegistryService;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.VcSchemaService;
-import ch.admin.bj.swiyu.trust.management.test.AsyncTestConfig;
-import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.DataJpaTestKafkaConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.MockAuditPublisherTestConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
-import ch.admin.bj.swiyu.trust.management.test.RequestTestData;
-import ch.admin.bj.swiyu.trust.management.test.StatusListServiceTestConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.TestRepositories;
+import ch.admin.bj.swiyu.trust.management.test.*;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Set;
@@ -99,7 +61,6 @@ import tools.jackson.databind.ObjectMapper;
         NonCompliantActorService.class,
         NonCompliantActorDidsResolver.class,
         NonCompliantActorPublicationService.class,
-        NonComplianceListService.class,
         ProtectedIssuanceService.class,
         DomainEventService.class,
         TaskService.class,
@@ -160,8 +121,6 @@ class OffboardingServiceIT {
     void setUp() {
         asyncTestConfig.waitForAsyncOperationsFinished();
         reset(auditPublisher);
-        repos.vcEntity.deleteAllInBatch();
-        repos.datastoreEntity.deleteAllInBatch();
         repos.statement.deleteAllInBatch();
         repos.vcSchema.deleteAllInBatch();
         repos.vcSchemaPartnerLink.deleteAllInBatch();
@@ -191,7 +150,7 @@ class OffboardingServiceIT {
 
         // statements: tombstoned, public copies gone
         assertThat(repos.trustStatementPartnerLink.findAllByPartnerId(partnerId))
-            .hasSize(2)
+            .hasSize(1)
             .allSatisfy(link -> {
                 assertThat(link.getType()).isEqualTo(STATEMENT_TOMBSTONE);
                 assertThat(link.getStatus()).isEqualTo(INACTIVE);
@@ -199,12 +158,12 @@ class OffboardingServiceIT {
                 assertThat(link.getDetails()).isNull();
             });
         assertThat(repos.trustStatementPartnerLink.findAllByPartnerId(otherPartnerId))
-            .hasSize(2)
+            .hasSize(1)
             .allSatisfy(link -> assertThat(link.getType()).isNotEqualTo(STATEMENT_TOMBSTONE));
         assertThat(repos.statement.findAll()).noneMatch(statement -> deletedStatementIds.contains(statement.getId()));
         assertThat(repos.vcSchema.findAll()).hasSize(1);
         assertThat(repos.vcSchemaPartnerLink.findAll())
-            .extracting(l -> l.getPartnerId())
+            .extracting(VcSchemaPartnerLink::getPartnerId)
             .containsOnly(otherPartnerId);
         // partner rows
         assertThat(repos.nonCompliantActor.findAll())
@@ -239,13 +198,11 @@ class OffboardingServiceIT {
 
         // a second run changes nothing and repeats no side effect
         var statementCount = repos.statement.count();
-        var nonComplianceListCount = repos.nonComplianceList.count();
         var partnerLinkCount = repos.trustStatementPartnerLink.count();
         offboardingService.hardDeleteBusinessPartner(partnerId);
         asyncTestConfig.waitForAsyncOperationsFinished();
-        assertThat(repos.trustStatementPartnerLink.findAllByPartnerId(partnerId)).hasSize(2);
+        assertThat(repos.trustStatementPartnerLink.findAllByPartnerId(partnerId)).hasSize(1);
         assertThat(repos.statement.count()).isEqualTo(statementCount);
-        assertThat(repos.nonComplianceList.count()).isEqualTo(nonComplianceListCount);
         assertThat(repos.trustStatementPartnerLink.count()).isEqualTo(partnerLinkCount);
         verify(auditPublisher, times(1)).vcSchemaDeleted(
             anyString(),
@@ -318,26 +275,8 @@ class OffboardingServiceIT {
             RequestTestData.tsIdentityV2RequestDto(partnerId, did)
         );
 
-        var datastore = repos.datastoreEntity.saveAndFlush(new DatastoreEntity());
-        repos.vcEntity.saveAndFlush(new VcEntity(datastore.getId(), "raw-vc", objectMapper.valueToTree(Map.of())));
-        var v1 = TrustStatementPartnerLink.createIssuanceV1(
-            partnerId,
-            did,
-            Instant.now(),
-            Instant.now().plusSeconds(3600),
-            "https://example.com/vct"
-        );
-        v1.persistReferencesAfterPublicationSucceeded(UUID.randomUUID(), datastore.getId(), ACTIVE);
-        repos.trustStatementPartnerLink.saveAndFlush(v1);
-
         var vcSchema = repos.vcSchema.saveAndFlush(new VcSchema(label, VC_SCHEMA_FILE));
-        repos.vcSchemaPartnerLink.saveAndFlush(
-            new ch.admin.bj.swiyu.trust.management.modules.management.domain.VcSchemaPartnerLink(
-                vcSchema.getId(),
-                UUID.randomUUID(),
-                partnerId
-            )
-        );
+        repos.vcSchemaPartnerLink.saveAndFlush(new VcSchemaPartnerLink(vcSchema.getId(), UUID.randomUUID(), partnerId));
 
         repos.nonCompliantActor.saveAndFlush(
             new NonCompliantActor(

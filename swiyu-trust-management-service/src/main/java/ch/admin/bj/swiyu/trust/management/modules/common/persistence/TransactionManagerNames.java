@@ -1,6 +1,6 @@
 package ch.admin.bj.swiyu.trust.management.modules.common.persistence;
 
-import lombok.experimental.*;
+import lombok.experimental.UtilityClass;
 
 /**
  * Holds constants of all registered transaction manager names;

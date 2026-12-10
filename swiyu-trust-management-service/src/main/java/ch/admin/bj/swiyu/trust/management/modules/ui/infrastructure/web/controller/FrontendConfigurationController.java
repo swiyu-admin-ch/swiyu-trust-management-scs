@@ -2,14 +2,19 @@ package ch.admin.bj.swiyu.trust.management.modules.ui.infrastructure.web.control
 
 import ch.admin.bj.swiyu.trust.management.modules.common.config.OffboardingProperties;
 import ch.admin.bj.swiyu.trust.management.modules.common.features.FeaturesProperties;
-import ch.admin.bj.swiyu.trust.management.modules.ui.api.*;
-import ch.admin.bj.swiyu.trust.management.modules.ui.infrastructure.web.config.*;
-import io.swagger.v3.oas.annotations.*;
-import io.swagger.v3.oas.annotations.tags.*;
-import lombok.*;
-import lombok.extern.slf4j.*;
-import org.springframework.boot.info.*;
-import org.springframework.web.bind.annotation.*;
+import ch.admin.bj.swiyu.trust.management.modules.ui.api.AppConfigDto;
+import ch.admin.bj.swiyu.trust.management.modules.ui.api.AuthConfigDto;
+import ch.admin.bj.swiyu.trust.management.modules.ui.api.FeatureTogglesDto;
+import ch.admin.bj.swiyu.trust.management.modules.ui.infrastructure.web.config.FrontendProperties;
+import io.swagger.v3.oas.annotations.ExternalDocumentation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.info.BuildProperties;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @Tag(
     name = "FrontendConfiguration",

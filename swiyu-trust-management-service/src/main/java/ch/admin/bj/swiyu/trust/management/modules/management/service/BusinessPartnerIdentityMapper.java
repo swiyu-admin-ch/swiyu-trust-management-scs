@@ -1,16 +1,15 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.DEFAULT_VALUE_KEY;
-
 import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.IdentityV1Details;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.IdentityV2Details;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementDetails;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedVerificationAuthorization;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedVerificationField;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -49,29 +48,6 @@ public class BusinessPartnerIdentityMapper {
         );
     }
 
-    public static Map<String, String> toLocalizedEntityName(TrustStatementDetails details) {
-        var localized = new LinkedHashMap<String, String>();
-        switch (details) {
-            case IdentityV1Details identity -> identity
-                .getEntityName()
-                .forEach((language, text) -> putLocalizedEntry(localized, language, text));
-            case IdentityV2Details identity -> identity
-                .getEntityName()
-                .forEach((language, text) -> putLocalizedEntry(localized, language, text));
-            default -> throw new IllegalArgumentException(
-                "Cannot derive entity name from trust statement details: " + details.getClass().getSimpleName()
-            );
-        }
-        if (!localized.containsKey(DEFAULT_VALUE_KEY)) {
-            localized
-                .entrySet()
-                .stream()
-                .min(Map.Entry.comparingByKey())
-                .ifPresent(entry -> localized.put(DEFAULT_VALUE_KEY, entry.getValue()));
-        }
-        return Map.copyOf(localized);
-    }
-
     public static @NotNull IdentityV2RequestDto toTrustStatementPartnerLinkIdentityV2RequestDto(
         String did,
         BusinessPartnerIdentity businessPartnerIdentity
@@ -85,27 +61,6 @@ public class BusinessPartnerIdentityMapper {
             businessPartnerIdentity.getIsStateActor(),
             toRegistryIdDtoV2List(businessPartnerIdentity.getUid())
         );
-    }
-
-    public static @NotNull IdentityV1RequestDto toTrustStatementPartnerLinkIdentityV1RequestDto(
-        String did,
-        BusinessPartnerIdentity businessPartnerIdentity
-    ) {
-        return new IdentityV1RequestDto(
-            did,
-            Instant.now(),
-            Instant.now().plus(Duration.ofDays(365)),
-            businessPartnerIdentity.getEntityName(),
-            businessPartnerIdentity.getIsStateActor(),
-            toRegistryIdDtoV1List(businessPartnerIdentity.getUid())
-        );
-    }
-
-    public static List<IdentityV1RequestDto.RegistryIdDto> toRegistryIdDtoV1List(String uid) {
-        if (uid == null) {
-            return List.of();
-        }
-        return List.of(new IdentityV1RequestDto.RegistryIdDto("UID", uid));
     }
 
     public static List<IdentityV2RequestDto.RegistryIdDto> toRegistryIdDtoV2List(String uid) {
@@ -184,13 +139,6 @@ public class BusinessPartnerIdentityMapper {
         return switch (protectedVerificationField) {
             case AHV_NUMBER -> ProtectedVerificationAuthorizationV2RequestDto.AuthorizableFieldDto.AHV_NUMBER;
         };
-    }
-
-    private static void putLocalizedEntry(Map<String, String> target, String languageCode, String text) {
-        if (text == null || text.isBlank()) {
-            return;
-        }
-        target.put(languageCode, text);
     }
 
     public static BusinessPartnerIdentityStatusDto toBusinessPartnerIdentityStatusDto(

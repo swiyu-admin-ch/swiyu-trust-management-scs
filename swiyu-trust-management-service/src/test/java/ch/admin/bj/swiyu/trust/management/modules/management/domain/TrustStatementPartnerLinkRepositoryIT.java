@@ -1,14 +1,14 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain;
 
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink.createIdentityV1;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink.createIdentityV2;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.STATEMENT_TOMBSTONE;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.IdentityV1Details;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.IdentityV2Details;
 import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
+import ch.admin.bj.swiyu.trust.management.test.TestRepositories;
+import ch.admin.bj.swiyu.trust.management.test.TrustStatementPartnerLinkTestData;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -35,10 +35,29 @@ class TrustStatementPartnerLinkRepositoryIT {
     private TrustStatementPartnerLinkRepository repository;
 
     @Autowired
+    private TestRepositories testRepositories;
+
+    @Autowired
     private StatusListMetadataRepository statusListMetadataRepository;
 
     private UUID partnerA;
     private UUID partnerB;
+
+    private static TrustStatementPartnerLink statementOnStatusList(UUID statusListId, int statusListIndex) {
+        var statement = createIdentityV2(
+            UUID.randomUUID(),
+            "did:status-list:" + statusListIndex,
+            Instant.parse("2025-01-01T00:00:00Z"),
+            Instant.parse("2026-01-01T00:00:00Z"),
+            Map.of("en", "Name EN"),
+            List.of(new IdentityV2Details.RegistryId("registryType1", "registryValue1")),
+            false,
+            new StatusListEntry(statusListId, statusListIndex)
+        );
+        // statements are created CONFIRMED and become active once they are published to the registry
+        statement.persistReferencesAfterPublicationSucceeded(TrustStatementPartnerLinkStatus.ACTIVE);
+        return statement;
+    }
 
     @BeforeEach
     void setUp() {
@@ -46,9 +65,27 @@ class TrustStatementPartnerLinkRepositoryIT {
         statusListMetadataRepository.deleteAllInBatch();
         partnerA = UUID.randomUUID();
         partnerB = UUID.randomUUID();
-        repository.saveAndFlush(trustStatement(partnerA, "did:a"));
-        repository.saveAndFlush(trustStatement(partnerA, "did:b"));
-        repository.saveAndFlush(trustStatement(partnerB, "did:c"));
+        repository.saveAndFlush(
+            TrustStatementPartnerLinkTestData.generateIdTs(
+                testRepositories.generateStatusListEntry(),
+                partnerA,
+                "did:a"
+            )
+        );
+        repository.saveAndFlush(
+            TrustStatementPartnerLinkTestData.generateIdTs(
+                testRepositories.generateStatusListEntry(),
+                partnerA,
+                "did:b"
+            )
+        );
+        repository.saveAndFlush(
+            TrustStatementPartnerLinkTestData.generateIdTs(
+                testRepositories.generateStatusListEntry(),
+                partnerB,
+                "did:c"
+            )
+        );
     }
 
     @Test
@@ -58,26 +95,6 @@ class TrustStatementPartnerLinkRepositoryIT {
 
         // then
         assertThat(repository.findAll()).extracting(TrustStatementPartnerLink::getPartnerId).containsOnly(partnerB);
-    }
-
-    @Test
-    void existsByIdOrTrustRegistryEntryId_matchesEitherColumn() {
-        // given
-        var partnerLink = trustStatement(partnerA, "did:d");
-        partnerLink.persistReferencesAfterPublicationSucceeded(
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            TrustStatementPartnerLinkStatus.ACTIVE
-        );
-        partnerLink = repository.saveAndFlush(partnerLink);
-        var unknownId = UUID.randomUUID();
-
-        // then
-        assertThat(repository.existsByIdOrTrustRegistryEntryId(partnerLink.getId(), unknownId)).isTrue();
-        assertThat(
-            repository.existsByIdOrTrustRegistryEntryId(unknownId, partnerLink.getTrustRegistryEntryId())
-        ).isTrue();
-        assertThat(repository.existsByIdOrTrustRegistryEntryId(unknownId, unknownId)).isFalse();
     }
 
     @Test
@@ -94,7 +111,11 @@ class TrustStatementPartnerLinkRepositoryIT {
     @Test
     void countByTypeNot_ignoresTombstones() {
         // given
-        var tombstone = trustStatement(partnerA, "did:tombstone");
+        var tombstone = TrustStatementPartnerLinkTestData.generateIdTs(
+            testRepositories.generateStatusListEntry(),
+            partnerA,
+            "did:tombstone"
+        );
         tombstone.convertToTombstone();
         repository.saveAndFlush(tombstone);
 
@@ -134,12 +155,12 @@ class TrustStatementPartnerLinkRepositoryIT {
         // given a revoked statement that was never put on a status list
         var statusListId = createStatusList();
         repository.saveAndFlush(revokedStatement(statusListId, 1));
-        var withoutIndex = trustStatement(partnerA, "did:no-status-list");
-        withoutIndex.persistReferencesAfterPublicationSucceeded(
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            TrustStatementPartnerLinkStatus.INACTIVE
+        var withoutIndex = TrustStatementPartnerLinkTestData.generateIdTs(
+            testRepositories.generateStatusListEntry(),
+            partnerA,
+            "did:no-status-list"
         );
+        withoutIndex.persistReferencesAfterPublicationSucceeded(TrustStatementPartnerLinkStatus.INACTIVE);
         repository.saveAndFlush(withoutIndex);
 
         // when
@@ -168,37 +189,5 @@ class TrustStatementPartnerLinkRepositoryIT {
 
     private TrustStatementPartnerLink activeStatement(UUID statusListId, int statusListIndex) {
         return statementOnStatusList(statusListId, statusListIndex);
-    }
-
-    private static TrustStatementPartnerLink statementOnStatusList(UUID statusListId, int statusListIndex) {
-        var statement = createIdentityV2(
-            UUID.randomUUID(),
-            "did:status-list:" + statusListIndex,
-            Instant.parse("2025-01-01T00:00:00Z"),
-            Instant.parse("2026-01-01T00:00:00Z"),
-            Map.of("en", "Name EN"),
-            List.of(new IdentityV2Details.RegistryId("registryType1", "registryValue1")),
-            false,
-            new StatusListEntry(statusListId, statusListIndex)
-        );
-        // statements are created CONFIRMED and become active once they are published to the registry
-        statement.persistReferencesAfterPublicationSucceeded(
-            UUID.randomUUID(),
-            UUID.randomUUID(),
-            TrustStatementPartnerLinkStatus.ACTIVE
-        );
-        return statement;
-    }
-
-    private static TrustStatementPartnerLink trustStatement(UUID partnerId, String subject) {
-        return createIdentityV1(
-            partnerId,
-            subject,
-            Instant.parse("2025-01-01T00:00:00Z"),
-            Instant.parse("2026-01-01T00:00:00Z"),
-            Map.of("de-CH", "Name DE", "en", "Name EN", "fr-CH", "Nom FR", "it-CH", "Nome IT", "rm-CH", "Numn RM"),
-            List.of(new IdentityV1Details.RegistryId("registryType1", "registryValue1")),
-            true
-        );
     }
 }

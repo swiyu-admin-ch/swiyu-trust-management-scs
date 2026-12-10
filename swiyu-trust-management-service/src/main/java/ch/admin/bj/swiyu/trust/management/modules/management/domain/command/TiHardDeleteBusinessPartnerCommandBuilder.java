@@ -32,13 +32,19 @@ public class TiHardDeleteBusinessPartnerCommandBuilder
         return new TiHardDeleteBusinessPartnerCommandBuilder();
     }
 
+    private static void requireNonNull(Object value, String propertyName) {
+        if (value == null) {
+            throw AvroMessageBuilderException.propertyNull(propertyName);
+        }
+    }
+
     public TiHardDeleteBusinessPartnerCommandBuilder businessPartnerId(UUID businessPartnerId) {
         this.businessPartnerId = businessPartnerId;
         return this;
     }
 
     /**
-     * @param requesterId           audit user id of the person who requested the deletion, as stored in the task
+     * @param requesterId               audit user id of the person who requested the deletion, as stored in the task
      * @param requesterIdentityProvider issuer of that person's token, as configured for the resource server
      */
     public TiHardDeleteBusinessPartnerCommandBuilder requester(String requesterId, String requesterIdentityProvider) {
@@ -86,11 +92,5 @@ public class TiHardDeleteBusinessPartnerCommandBuilder
                 .build()
         );
         return super.build();
-    }
-
-    private static void requireNonNull(Object value, String propertyName) {
-        if (value == null) {
-            throw AvroMessageBuilderException.propertyNull(propertyName);
-        }
     }
 }

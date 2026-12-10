@@ -1,18 +1,22 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain.task;
 
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatusValidator.*;
+import static ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatusValidator.validateNewStatus;
 
-import ch.admin.bj.swiyu.trust.management.modules.common.audit.*;
+import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditMetadata;
 import ch.admin.bj.swiyu.trust.management.modules.common.i18n.ValidLocalizedMap;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
-import java.time.*;
-import java.util.*;
-import lombok.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-import org.springframework.data.jpa.domain.support.*;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 @Entity
 @EntityListeners(AuditingEntityListener.class)

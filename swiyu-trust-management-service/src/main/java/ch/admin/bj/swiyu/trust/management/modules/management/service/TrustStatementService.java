@@ -1,19 +1,15 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
-import static ch.admin.bj.swiyu.trust.client.issuer.management.model.CredentialStatusTypeDto.REVOKED;
 import static ch.admin.bj.swiyu.trust.management.modules.common.date.DateTimeHelper.today;
 import static ch.admin.bj.swiyu.trust.management.modules.common.persistence.TransactionManagerNames.MANAGEMENT_TRANSACTION_MANAGER;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus.ACTIVE;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus.CONFIRMED;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.*;
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerClient.TrustStatementIssuanceResult;
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerCredentialRequestFactory.createIssuerCredentialRequest;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatementMapper.*;
 
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditMapper;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.IssuanceException;
 import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFoundException;
 import ch.admin.bj.swiyu.trust.management.modules.common.i18n.ValidLocalizedMapValidator;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
@@ -21,16 +17,11 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.D
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerClient;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.issuer.IssuerVcStatus;
-import ch.admin.bj.swiyu.trust.management.modules.registry.api.DatastoreDto;
-import ch.admin.bj.swiyu.trust.management.modules.registry.api.DatastoreStatusDto;
 import ch.admin.bj.swiyu.trust.management.modules.registry.api.StatementTypeDto;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.TrustRegistryService;
 import com.querydsl.core.BooleanBuilder;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -52,7 +43,6 @@ public class TrustStatementService {
     private static final String SINGLETON_STATEMENT_REASON =
         "Deactivate statement due to re-issuing of singleton statement.";
     private final ObjectMapper objectMapper;
-    private final IssuerClient issuerClient;
     private final TrustRegistryService trustRegistryService;
     private final TrustStatementPartnerLinkRepository trustStatementPartnerLinkRepository;
     private final TrustStatementPartnerLinkValidator trustStatementPartnerLinkValidator;
@@ -66,6 +56,14 @@ public class TrustStatementService {
     private final ProtectedIssuanceEntryRepository protectedIssuanceEntryRepository;
     private final AuditPublisher auditPublisher;
     private final BusinessPartnerIdentityRepository businessPartnerIdentityRepository;
+
+    private static Supplier<ResourceNotFoundException> partnerLinkNotFound(UUID id) {
+        return () -> new ResourceNotFoundException("No partner link found for id %s".formatted(id));
+    }
+
+    private static String auditBusinessPartnerId(TrustStatementPartnerLink partnerLink) {
+        return partnerLink.getPartnerId() != null ? partnerLink.getPartnerId().toString() : "";
+    }
 
     @Transactional(readOnly = true, transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public Page<TrustStatementPartnerLinkListItemDto> getPartnerLinks(
@@ -136,26 +134,6 @@ public class TrustStatementService {
     }
 
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER, propagation = Propagation.REQUIRES_NEW)
-    public TrustStatementPartnerLinkDto issueAndPublishIdentityV1TrustStatement(
-        UUID partnerId,
-        @Valid IdentityV1RequestDto request
-    ) {
-        log.debug("Creating identity v1 trust statement partner link");
-        var result = this.issueAndPublishTrustStatement(
-            createIdentityV1(
-                partnerId,
-                request.getSubject(),
-                request.getValidFrom(),
-                request.getValidUntil(),
-                toIdentityV1LanguageMap(request.getEntityName()),
-                toIdentityV1RegistryIds(request.getRegistryIds()),
-                request.getIsStateActor()
-            )
-        );
-        return findPartnerLinkById(result.partnerLink().getId());
-    }
-
-    @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER, propagation = Propagation.REQUIRES_NEW)
     public TrustStatementPartnerLinkDto issueAndPublishIdentityV2TrustStatement(@Valid IdentityV2RequestDto request) {
         log.debug("Creating identity v2 trust statement partner link");
         var result = this.issueAndPublishTrustStatement(
@@ -164,7 +142,7 @@ public class TrustStatementService {
                 request.getSubject(),
                 request.getValidFrom(),
                 request.getValidUntil(),
-                toIdentityV2LanguageMap(request.getEntityName()),
+                toLanguageMap(request.getEntityName()),
                 toIdentityV2RegistryIds(request.getRegistryIds()),
                 request.getIsStateActor(),
                 statusListDomainService.getNewStatusListEntry()
@@ -186,8 +164,8 @@ public class TrustStatementService {
                 request.getSubject(),
                 request.getValidFrom(),
                 request.getValidUntil(),
-                toVerificationQueryV2LanguageMap(request.getPurposeName()),
-                toVerificationQueryV2LanguageMap(request.getPurposeDescription()),
+                toLanguageMap(request.getPurposeName()),
+                toLanguageMap(request.getPurposeDescription()),
                 toVerificationQueryV2VerificationRequestObject(request.getRequest())
             )
         );
@@ -260,42 +238,6 @@ public class TrustStatementService {
                 TrustStatementMapper.toProtectedIssuanceAuthorizationDto(request.getCanIssue()),
                 statusListDomainService.getNewStatusListEntry(),
                 protectedIssuanceAuthorizationId
-            )
-        );
-        return findPartnerLinkById(result.partnerLink().getId());
-    }
-
-    @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
-    public TrustStatementPartnerLinkDto issueAndPublishIssuanceV1TrustStatement(
-        @NotNull UUID partnerId,
-        @Valid IssuanceV1RequestDto request
-    ) {
-        log.debug("Creating issuance v1 trust statement partner link");
-        var result = this.issueAndPublishTrustStatement(
-            createIssuanceV1(
-                partnerId,
-                request.getSubject(),
-                request.getValidFrom(),
-                request.getValidUntil(),
-                request.getCanIssue()
-            )
-        );
-        return findPartnerLinkById(result.partnerLink().getId());
-    }
-
-    @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
-    public TrustStatementPartnerLinkDto issueAndPublishVerificationV1TrustStatement(
-        @NotNull UUID partnerId,
-        @Valid VerificationV1RequestDto request
-    ) {
-        log.debug("Creating verification v1 trust statement partner link");
-        var result = this.issueAndPublishTrustStatement(
-            createVerificationV1(
-                partnerId,
-                request.getSubject(),
-                request.getValidFrom(),
-                request.getValidUntil(),
-                request.getCanVerify()
             )
         );
         return findPartnerLinkById(result.partnerLink().getId());
@@ -377,23 +319,15 @@ public class TrustStatementService {
                     ""
                 );
             }
-            if (partnerLink.isV2PartnerLink()) {
-                trustRegistryService.hardDeleteStatement(partnerLink.getId());
-            } else if (partnerLink.getTrustRegistryEntryId() != null) {
-                trustRegistryService.hardDeleteTrustStatementVc(partnerLink.getTrustRegistryEntryId());
-            }
+            trustRegistryService.hardDeleteStatement(partnerLink.getId());
+
             partnerLink.convertToTombstone();
             trustStatementPartnerLinkRepository.saveAndFlush(partnerLink);
         }
     }
 
     private boolean registryEntryExists(TrustStatementPartnerLink partnerLink) {
-        if (partnerLink.getTrustRegistryEntryId() == null) {
-            return false;
-        }
-        return partnerLink.isV2PartnerLink()
-            ? trustRegistryService.statementExists(partnerLink.getId())
-            : trustRegistryService.datastoreEntityExists(partnerLink.getTrustRegistryEntryId());
+        return trustRegistryService.statementExists(partnerLink.getId());
     }
 
     private List<TrustStatementPartnerLink> findStatementsOfPartner(UUID partnerId) {
@@ -407,31 +341,13 @@ public class TrustStatementService {
         return trustStatementPartnerLinkRepository.findAllByPartnerIdOrSubjectIn(partnerId, trustedIdentifiers);
     }
 
-    private static Supplier<ResourceNotFoundException> partnerLinkNotFound(UUID id) {
-        return () -> new ResourceNotFoundException("No partner link found for id %s".formatted(id));
-    }
-
-    private static String auditBusinessPartnerId(TrustStatementPartnerLink partnerLink) {
-        return partnerLink.getPartnerId() != null ? partnerLink.getPartnerId().toString() : "";
-    }
-
     private TrustStatementPartnerLinkDto deactivateTrustStatement(
         TrustStatementPartnerLink partnerLink,
         DeactivationRequestDto request
     ) {
-        switch (partnerLink.getType()) {
-            case
-                TRUST_STATEMENT_IDENTITY_V1,
-                TRUST_STATEMENT_ISSUANCE_V1,
-                TRUST_STATEMENT_VERIFICATION_V1 -> deactivateTrustStatementV1(partnerLink, request.getReason());
-            default -> deactivateTrustStatementV2(partnerLink, request.getReason());
-        }
+        deactivateTrustStatementV2(partnerLink, request.getReason());
 
-        // Only audit jwt for v2 statements
-        var serializedJwt = "";
-        if (partnerLink.isV2PartnerLink()) {
-            serializedJwt = trustRegistryService.getStatement(partnerLink.getTrustRegistryEntryId()).serialized();
-        }
+        var serializedJwt = trustRegistryService.getStatement(partnerLink.getId()).serialized();
 
         auditPublisher.deactivateTrustStatement(
             partnerLink.getId().toString(),
@@ -475,9 +391,9 @@ public class TrustStatementService {
         log.debug("{}", partnerLink.getDetails());
         trustStatementPartnerLinkValidator.validateSubmission(partnerLink);
         // 1/2: create vc from metadata at gov trust issuer
-        var issuanceResult = issueTrustStatement(partnerLink);
+        var jwt = issueTrustStatement(partnerLink);
         // 2/2: publish vc to registry
-        publishTrustStatement(issuanceResult, partnerLink);
+        publishTrustStatement(jwt, partnerLink);
         partnerLink = trustStatementPartnerLinkRepository.saveAndFlush(partnerLink);
 
         auditPublisher.trustStatementPublished(
@@ -486,94 +402,54 @@ public class TrustStatementService {
             partnerLink.getType().name(),
             0L, // partnerLink has no version field
             AuditMapper.toAuditJson(partnerLink),
-            issuanceResult.encodedVc()
+            jwt
         );
-        return new PartnerLinkIssuanceResult(partnerLink, issuanceResult.encodedVc());
+        return new PartnerLinkIssuanceResult(partnerLink, jwt);
     }
 
-    private TrustStatementIssuanceResult issueTrustStatement(TrustStatementPartnerLink statement) {
+    private String issueTrustStatement(TrustStatementPartnerLink statement) {
         return switch (statement.getType()) {
-            case TRUST_STATEMENT_IDENTITY_V2 -> {
-                var jwt = jwtStatementService.generateIdentityTrustStatement(
-                    statement,
-                    statusListMetadataRepository
-                        .findById(statement.getStatusListMetadataId())
-                        .orElseThrow(IllegalStateException::new)
-                );
-                yield new TrustStatementIssuanceResult(null, jwt);
-            }
-            case TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2 -> {
-                var jwt = jwtStatementService.generateProtectedVerificationAuthorizationTrustStatement(
-                    statement,
-                    statusListMetadataRepository
-                        .findById(statement.getStatusListMetadataId())
-                        .orElseThrow(IllegalStateException::new)
-                );
-                yield new TrustStatementIssuanceResult(null, jwt);
-            }
-            case TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2 -> {
-                var jwt = jwtStatementService.generateProtectedIssuanceAuthorizationTrustStatement(
-                    statement,
-                    statusListMetadataRepository
-                        .findById(statement.getStatusListMetadataId())
-                        .orElseThrow(IllegalStateException::new)
-                );
-                yield new TrustStatementIssuanceResult(null, jwt);
-            }
-            case TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2 -> {
-                var jwt = jwtStatementService.generateNonComplianceTrustListStatement(
-                    statement,
-                    statusListMetadataRepository
-                        .findById(statement.getStatusListMetadataId())
-                        .orElseThrow(IllegalStateException::new)
-                );
-                yield new TrustStatementIssuanceResult(null, jwt);
-            }
-            case TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2 -> {
-                var jwt = jwtStatementService.generateProtectedIssuanceTrustListStatement(
-                    statement,
-                    statusListMetadataRepository
-                        .findById(statement.getStatusListMetadataId())
-                        .orElseThrow(IllegalStateException::new)
-                );
-                yield new TrustStatementIssuanceResult(null, jwt);
-            }
-            case PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> {
-                var jwt = jwtStatementService.generateVerificationQueryPublicStatement(statement);
-                yield new TrustStatementIssuanceResult(null, jwt);
-            }
-            case
-                TRUST_STATEMENT_IDENTITY_V1,
-                TRUST_STATEMENT_ISSUANCE_V1,
-                TRUST_STATEMENT_VERIFICATION_V1 -> issueAndPublishTrustStatementV1(statement);
+            case TRUST_STATEMENT_IDENTITY_V2 -> jwtStatementService.generateIdentityTrustStatement(
+                statement,
+                statusListMetadataRepository
+                    .findById(statement.getStatusListMetadataId())
+                    .orElseThrow(IllegalStateException::new)
+            );
+            case TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2 -> jwtStatementService.generateProtectedVerificationAuthorizationTrustStatement(
+                statement,
+                statusListMetadataRepository
+                    .findById(statement.getStatusListMetadataId())
+                    .orElseThrow(IllegalStateException::new)
+            );
+            case TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2 -> jwtStatementService.generateProtectedIssuanceAuthorizationTrustStatement(
+                statement,
+                statusListMetadataRepository
+                    .findById(statement.getStatusListMetadataId())
+                    .orElseThrow(IllegalStateException::new)
+            );
+            case TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2 -> jwtStatementService.generateNonComplianceTrustListStatement(
+                statement,
+                statusListMetadataRepository
+                    .findById(statement.getStatusListMetadataId())
+                    .orElseThrow(IllegalStateException::new)
+            );
+            case TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2 -> jwtStatementService.generateProtectedIssuanceTrustListStatement(
+                statement,
+                statusListMetadataRepository
+                    .findById(statement.getStatusListMetadataId())
+                    .orElseThrow(IllegalStateException::new)
+            );
+            case PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> jwtStatementService.generateVerificationQueryPublicStatement(
+                statement
+            );
             case STATEMENT_TOMBSTONE -> throw new IllegalStateException("A statement tombstone is never issued");
         };
     }
 
-    private TrustStatementIssuanceResult issueAndPublishTrustStatementV1(TrustStatementPartnerLink statement) {
-        try {
-            var request = createIssuerCredentialRequest(statement, List.of(issuerClient.getStatusListUri()));
-            log.info("Issuing trust statement {}", statement.getId());
-            return issuerClient.issueTrustStatement(request);
-        } catch (Exception e) {
-            throw new IllegalStateException(
-                "Failed to issue trust statement %s at gov trust issuer".formatted(statement.getId()),
-                e
-            );
-        }
-    }
-
-    private UUID publishTrustStatementV2(
-        TrustStatementIssuanceResult issuanceResult,
-        TrustStatementPartnerLink partnerLink
-    ) {
+    private void publishTrustStatementV2(String jwt, TrustStatementPartnerLink partnerLink) {
         StatementTypeDto type = switch (partnerLink.getType()) {
-            case
-                TRUST_STATEMENT_IDENTITY_V1,
-                TRUST_STATEMENT_ISSUANCE_V1,
-                TRUST_STATEMENT_VERIFICATION_V1,
-                STATEMENT_TOMBSTONE -> throw new IllegalStateException(
-                "Trust Protocol V1 statements and tombstones cannot be issued by V2 standards."
+            case STATEMENT_TOMBSTONE -> throw new IllegalStateException(
+                "Statement tombstones cannot be issued by V2 standards."
             );
             case TRUST_STATEMENT_IDENTITY_V2 -> StatementTypeDto.TRUST_STATEMENT_IDENTITY_V2;
             case TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2 -> StatementTypeDto.TRUST_STATEMENT_VERIFICATION_AUTHORIZATION_V2;
@@ -582,79 +458,35 @@ public class TrustStatementService {
             case TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2 -> StatementTypeDto.TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2;
             case PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> StatementTypeDto.PUBLIC_STATEMENT_VERIFICATION_QUERY_V2;
         };
-        var statement = trustRegistryService.createStatement(type, partnerLink.getId(), issuanceResult.encodedVc());
-        return statement.id();
-    }
-
-    private UUID publishTrustStatementV1(
-        TrustStatementIssuanceResult issuanceResult,
-        TrustStatementPartnerLink partnerLink
-    ) {
-        DatastoreDto registryEntry;
-
-        if (partnerLink.getTrustRegistryEntryId() == null) {
-            registryEntry = trustRegistryService.createTrustStatementVc(issuanceResult.encodedVc());
-        } else {
-            registryEntry = trustRegistryService.updateTrustStatementVc(
-                partnerLink.getTrustRegistryEntryId(),
-                issuanceResult.encodedVc()
-            );
-        }
-        if (!registryEntry.isActive()) {
-            throw new IssuanceException(
-                "Failed to publish Trust statement. Registry did not confirm upload. Status: %s".formatted(
-                    registryEntry.status()
-                )
-            );
-        }
-        return registryEntry.id();
+        trustRegistryService.createStatement(type, partnerLink.getId(), jwt);
     }
 
     /**
      * Issues and publishes the trust statement to the trust registry, updates the entity with the relevant ids/status
      * DOES NOT validate the request.
      */
-    private void publishTrustStatement(
-        TrustStatementIssuanceResult issuanceResult,
-        TrustStatementPartnerLink partnerLink
-    ) {
+    private void publishTrustStatement(String jwt, TrustStatementPartnerLink partnerLink) {
         try {
             log.info("Publishing trust statement {}", partnerLink.getId());
 
             // 1/2: publish the trust statement vc to the trust registry
-            UUID registryEntryId = switch (partnerLink.getType()) {
+            switch (partnerLink.getType()) {
                 case
                     TRUST_STATEMENT_IDENTITY_V2,
                     TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2,
                     TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2,
                     TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2,
                     TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2,
-                    PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> publishTrustStatementV2(issuanceResult, partnerLink);
-                case
-                    TRUST_STATEMENT_IDENTITY_V1,
-                    TRUST_STATEMENT_ISSUANCE_V1,
-                    TRUST_STATEMENT_VERIFICATION_V1 -> publishTrustStatementV1(issuanceResult, partnerLink);
+                    PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> publishTrustStatementV2(jwt, partnerLink);
                 case STATEMENT_TOMBSTONE -> throw new IllegalStateException("A statement tombstone is never published");
-            };
+            }
 
             // 2/2: update the trust statement as issued and published
-            var status = ACTIVE;
-            var issuerVcStatus = lookupIssuerVcStatus(partnerLink);
-            if (issuerVcStatus.isInvalid()) {
-                status = TrustStatementPartnerLinkStatus.INACTIVE;
-            }
-            partnerLink.persistReferencesAfterPublicationSucceeded(
-                issuanceResult.managementId(),
-                registryEntryId,
-                status
-            );
+            partnerLink.persistReferencesAfterPublicationSucceeded(ACTIVE);
             log.info("Processing metadata trust statement {} done.", partnerLink.getId());
         } catch (Exception e) {
             throw new IllegalStateException(
-                "Failed to publish already issued Trust statement with id %s and issuer management id %s".formatted(
-                    partnerLink.getId(),
-                    issuanceResult.managementId()
-                ),
+                "Failed to issue and publish trust statement with id %s".formatted(partnerLink.getId()),
                 e
             );
         }
@@ -682,7 +514,7 @@ public class TrustStatementService {
         }
 
         // 1/3: deactivate vc on trust registry side
-        trustRegistryService.markAsNonActiveInStatuslist(partnerLink.getTrustRegistryEntryId());
+        trustRegistryService.markAsNonActiveInStatuslist(partnerLink.getId());
 
         // 2/3: mark trust statement as inactive in management db
         partnerLink.markAsInactive();
@@ -697,91 +529,7 @@ public class TrustStatementService {
         }
     }
 
-    @SuppressWarnings(
-        {
-            "java:S1172", // parameter "reason" is added for later implementation preparations
-        }
-    )
-    private void deactivateTrustStatementV1(TrustStatementPartnerLink partnerLink, String reason) {
-        // 1/3: set vc status to revoked on issuer side
-        var issuerVcStatus = lookupIssuerVcStatus(partnerLink);
-        if (!issuerVcStatus.isInvalid()) {
-            switch (partnerLink.getType()) {
-                case
-                    TRUST_STATEMENT_IDENTITY_V1,
-                    TRUST_STATEMENT_ISSUANCE_V1,
-                    TRUST_STATEMENT_VERIFICATION_V1 -> issuerClient.updateCredentialStatus(
-                    partnerLink.getTrustIssuerCredentialId(),
-                    REVOKED
-                );
-                default -> throw new IllegalArgumentException(
-                    "Statements of type %s cannot be deactivated by this method.".formatted(partnerLink.getType())
-                );
-            }
-        }
-
-        // 2/3: deactivate vc on trust registry side
-        var trustRegistryStatus = trustRegistryService.getStatus(partnerLink.getTrustRegistryEntryId());
-        if (!trustRegistryStatus.isDeactivated()) {
-            trustRegistryService.deactivate(partnerLink.getTrustRegistryEntryId());
-        }
-
-        // 3/3: mark trust statement as inactive
-        partnerLink.markAsInactive();
-        trustStatementPartnerLinkRepository.saveAndFlush(partnerLink);
-    }
-
-    private IssuerVcStatus lookupIssuerVcStatus(TrustStatementPartnerLink statement) {
-        // As long as we have no real VC validator library we use this approximation
-        // If now < validUntil then the VC should be expired
-        if (Instant.now().compareTo(statement.getValidUntil()) > 0) {
-            return IssuerVcStatus.INVALID;
-        }
-
-        return switch (statement.getType()) {
-            // If not expired, a vqPS is always valid
-            case PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> IssuerVcStatus.VALID;
-            case
-                TRUST_STATEMENT_IDENTITY_V2,
-                TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2,
-                TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2,
-                TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2,
-                TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2 -> statement.getStatus() ==
-            TrustStatementPartnerLinkStatus.INACTIVE
-                ? IssuerVcStatus.INVALID
-                : IssuerVcStatus.VALID;
-            case TRUST_STATEMENT_IDENTITY_V1, TRUST_STATEMENT_ISSUANCE_V1, TRUST_STATEMENT_VERIFICATION_V1 -> {
-                if (statement.getTrustIssuerCredentialId() == null) {
-                    yield IssuerVcStatus.UNKNOWN;
-                } else {
-                    yield lookupIssuerVcStatusOnRemoteIssuer(statement);
-                }
-            }
-            case STATEMENT_TOMBSTONE -> IssuerVcStatus.INVALID;
-        };
-    }
-
-    private IssuerVcStatus lookupIssuerVcStatusOnRemoteIssuer(TrustStatementPartnerLink statement) {
-        var status = issuerClient.getCredentialStatus(statement.getTrustIssuerCredentialId());
-        return switch (status) {
-            case ISSUED -> IssuerVcStatus.VALID;
-            case null -> IssuerVcStatus.UNKNOWN;
-            default -> IssuerVcStatus.INVALID;
-        };
-    }
-
-    private DatastoreStatusDto lookupTrustRegistryStatus(TrustStatementPartnerLink partnerLink) {
-        if (partnerLink.getTrustRegistryEntryId() == null) {
-            // since it is possible to save a trust statement that is not published in registry (when in status
-            // PREPARATION) the id can be null. When this happens there is no need to look up the status.
-            return null;
-        }
-        return trustRegistryService.getStatus(partnerLink.getTrustRegistryEntryId());
-    }
-
     private TrustStatementPartnerLinkDto toTrustStatementPartnerLinkDto(TrustStatementPartnerLink partnerLink) {
-        var issuerVcStatus = lookupIssuerVcStatus(partnerLink);
-
         TrustRegistryStatusDto trustRegistryStatus = switch (partnerLink.getType()) {
             case
                 TRUST_STATEMENT_IDENTITY_V2,
@@ -792,19 +540,10 @@ public class TrustStatementService {
                 PUBLIC_STATEMENT_VERIFICATION_QUERY_V2 -> toTrustRegistryStatusDto(
                 trustRegistryService.getStatement(partnerLink.getId())
             );
-            case
-                TRUST_STATEMENT_IDENTITY_V1,
-                TRUST_STATEMENT_ISSUANCE_V1,
-                TRUST_STATEMENT_VERIFICATION_V1 -> toTrustRegistryStatusDto(lookupTrustRegistryStatus(partnerLink));
             case STATEMENT_TOMBSTONE -> null;
         };
 
-        return TrustStatementMapper.toTrustStatementPartnerLinkDto(
-            objectMapper,
-            partnerLink,
-            issuerVcStatus,
-            trustRegistryStatus
-        );
+        return TrustStatementMapper.toTrustStatementPartnerLinkDto(objectMapper, partnerLink, trustRegistryStatus);
     }
 
     public record VerificationQueryPublicationResult(TrustStatementPartnerLinkDto partnerLinkDto, String encodedVqps) {}

@@ -1,11 +1,6 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.domain;
 
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.DEFAULT_VALUE_KEY;
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.DE_CH;
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.EN_CH;
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.FR_CH;
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.IT_CH;
-import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.RM_CH;
+import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapConstants.*;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.NonComplianceV2Details;
 import java.util.LinkedHashMap;

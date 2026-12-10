@@ -7,11 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.TaskFilterDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.TaskListItemDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.DeleteBusinessPartnerTask;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.Task;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskType;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.*;
 import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import ch.admin.bj.swiyu.trust.management.test.TestRepositories;
@@ -43,6 +39,10 @@ class TaskServiceIT {
 
     @Autowired
     private TestRepositories repos;
+
+    private static DeleteBusinessPartnerTask deleteTask(UUID partnerId, Instant hardDeleteDueAt) {
+        return new DeleteBusinessPartnerTask(partnerId, "FilterTest Partner", Instant.now(), hardDeleteDueAt);
+    }
 
     @BeforeEach
     void setUp() {
@@ -115,10 +115,6 @@ class TaskServiceIT {
         assertThat(tasks.getContent()).extracting(TaskListItemDto::id).containsExactly(dueTask.getId());
         assertThat(tasks.getContent()).noneMatch(task -> task.id().equals(notYetDueTask.getId()));
         assertThat(tasks.getContent()).noneMatch(task -> task.id().equals(onboardingTask.getId()));
-    }
-
-    private static DeleteBusinessPartnerTask deleteTask(UUID partnerId, Instant hardDeleteDueAt) {
-        return new DeleteBusinessPartnerTask(partnerId, "FilterTest Partner", Instant.now(), hardDeleteDueAt);
     }
 
     @Test

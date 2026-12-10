@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 6.0.1
+
+### Changed
+
+- Update the business partner identity events to the versions carrying the shared BusinessPartnerIdentityStatus with SUSPENDED: ti-business-partner-identity-activated-event 4.0.0, ti-business-partner-identity-deactivated-event 3.0.0, ti-business-partner-identity-updated-event 4.0.0
+
+## 6.0.0
+
+### Removed
+
+- TP 1 support is removed
+
 ## 5.7.13
 
 ### Changed

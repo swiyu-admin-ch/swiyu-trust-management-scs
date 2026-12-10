@@ -15,6 +15,14 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class BusinessPartnerIdentityRelevantInformationUpdateTest {
 
+    private static ProofOfPossessionDto pop(String did, ProofOfPossessionStatusDto status) {
+        var pop = new ProofOfPossessionDto();
+        pop.setDid(did);
+        pop.setNonce("nonce");
+        pop.setStatus(status);
+        return pop;
+    }
+
     @Test
     void of_correspondingLanguageTakenFromContactPerson() {
         // Given - the language comes from contactPerson; the former top-level field of the
@@ -120,13 +128,5 @@ class BusinessPartnerIdentityRelevantInformationUpdateTest {
 
         // Then
         assertThat(result.trustedIdentifier()).containsExactly("did:proven");
-    }
-
-    private static ProofOfPossessionDto pop(String did, ProofOfPossessionStatusDto status) {
-        var pop = new ProofOfPossessionDto();
-        pop.setDid(did);
-        pop.setNonce("nonce");
-        pop.setStatus(status);
-        return pop;
     }
 }

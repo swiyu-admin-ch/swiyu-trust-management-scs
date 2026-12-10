@@ -22,7 +22,6 @@ import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStateme
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.NonComplianceV2Details;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
-import ch.admin.bj.swiyu.trust.management.modules.registry.service.NonComplianceListService;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.TrustRegistryService;
 import ch.admin.bj.swiyu.trust.management.test.*;
 import java.util.List;
@@ -51,7 +50,6 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         DomainEventService.class,
         NonCompliantActorService.class,
         NonCompliantActorDidsResolver.class,
-        NonComplianceListService.class,
         NonCompliantActorPublicationService.class,
         JwtStatementDomainService.class,
         JsonJwtDeserializer.class,
@@ -105,7 +103,6 @@ class NonCompliantActorPublicationServiceIT {
         repos.domainEventLog.deleteAllInBatch();
         repos.trustStatementPartnerLink.deleteAllInBatch();
         repos.nonCompliantActor.deleteAllInBatch();
-        repos.nonComplianceList.deleteAllInBatch();
     }
 
     @Test
@@ -120,11 +117,8 @@ class NonCompliantActorPublicationServiceIT {
         asyncTestConfig.waitForAsyncOperationsFinished();
 
         // then 1
-        var nonComplianceListV1 = repos.nonComplianceList.findAll(orderByPublishedAt()).getFirst();
         var nonComplianceListV2 = getCurrentNonComplianceListV2();
-        assertThat(nonComplianceListV1).isNotNull();
         assertThat(nonComplianceListV2).isNotNull();
-        assertThat(nonComplianceListV1.getPayload()).contains(req.did());
         assertThat(nonComplianceListV2.getNonCompliantActors())
             .extracting(NonComplianceV2Details.NonCompliantActor::actor)
             .contains(req.did());
@@ -135,10 +129,7 @@ class NonCompliantActorPublicationServiceIT {
         asyncTestConfig.waitForAsyncOperationsFinished();
 
         // then 2
-        nonComplianceListV1 = repos.nonComplianceList.findAll(orderByPublishedAt()).getFirst();
         nonComplianceListV2 = getCurrentNonComplianceListV2();
-        assertThat(nonComplianceListV1).isNotNull();
-        assertThat(nonComplianceListV1.getPayload()).doesNotContain(req.did());
         assertThat(nonComplianceListV2.getNonCompliantActors())
             .extracting(NonComplianceV2Details.NonCompliantActor::actor)
             .doesNotContain(req.did());
@@ -155,11 +146,8 @@ class NonCompliantActorPublicationServiceIT {
         nonCompliantActorPublicationService.triggerPublication();
 
         // then 1
-        var nonComplianceListV1 = repos.nonComplianceList.findAll(orderByPublishedAt()).getFirst();
         var nonComplianceListV2 = getCurrentNonComplianceListV2();
-        assertThat(nonComplianceListV1).isNotNull();
         assertThat(nonComplianceListV2).isNotNull();
-        assertThat(nonComplianceListV1.getPayload()).contains(req.did());
         assertThat(nonComplianceListV2.getNonCompliantActors())
             .extracting(NonComplianceV2Details.NonCompliantActor::actor)
             .contains(req.did());
@@ -169,10 +157,7 @@ class NonCompliantActorPublicationServiceIT {
         nonCompliantActorPublicationService.triggerPublication();
 
         // then 2
-        nonComplianceListV1 = repos.nonComplianceList.findAll(orderByPublishedAt()).getFirst();
         nonComplianceListV2 = getCurrentNonComplianceListV2();
-        assertThat(nonComplianceListV1).isNotNull();
-        assertThat(nonComplianceListV1.getPayload()).doesNotContain(req.did());
         assertThat(nonComplianceListV2.getNonCompliantActors())
             .extracting(NonComplianceV2Details.NonCompliantActor::actor)
             .doesNotContain(req.did());
@@ -198,9 +183,7 @@ class NonCompliantActorPublicationServiceIT {
         nonCompliantActorPublicationService.triggerPublication();
 
         // then
-        var nonComplianceListV1 = repos.nonComplianceList.findAll(orderByPublishedAt()).getFirst();
         var nonComplianceListV2 = getCurrentNonComplianceListV2();
-        assertThat(nonComplianceListV1.getPayload()).contains(did);
         assertThat(nonComplianceListV2.getNonCompliantActors())
             .extracting(NonComplianceV2Details.NonCompliantActor::actor)
             .contains(did);

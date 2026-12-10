@@ -4,9 +4,7 @@ import static ch.admin.bj.swiyu.trust.management.modules.common.security.Securit
 import static ch.admin.bj.swiyu.trust.management.test.TaskTestData.trustOnboardingTask;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.DeleteBusinessPartnerTask;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.DeleteBusinessPartnerTaskService;
@@ -52,6 +50,10 @@ class HardDeleteBusinessPartnerJobIT {
     @MockitoBean
     private DeleteBusinessPartnerTaskService deleteBusinessPartnerTaskService;
 
+    private static DeleteBusinessPartnerTask deleteTask(Instant hardDeleteDueAt) {
+        return new DeleteBusinessPartnerTask(UUID.randomUUID(), "JobTest Partner", Instant.now(), hardDeleteDueAt);
+    }
+
     @BeforeEach
     void setUp() {
         repos.domainEventLog.deleteAllInBatch();
@@ -82,9 +84,5 @@ class HardDeleteBusinessPartnerJobIT {
         job.approveDeleteTasksThatAreDue();
 
         verify(deleteBusinessPartnerTaskService).approve(otherTask.getId(), SYSTEM_USER);
-    }
-
-    private static DeleteBusinessPartnerTask deleteTask(Instant hardDeleteDueAt) {
-        return new DeleteBusinessPartnerTask(UUID.randomUUID(), "JobTest Partner", Instant.now(), hardDeleteDueAt);
     }
 }

@@ -1,18 +1,15 @@
 package ch.admin.bj.swiyu.trust.management.modules.ui.infrastructure.web.controller;
 
-import io.swagger.v3.oas.annotations.tags.*;
-import lombok.*;
-import lombok.extern.slf4j.*;
-import org.springframework.core.io.*;
-import org.springframework.http.*;
-import org.springframework.stereotype.*;
-import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
 
-@Tag(
-    name = "FrontendSpaController",
-    description = """
-    Provides the SPA index entry file on all relevant ui paths."""
-)
+@Tag(name = "FrontendSpaController", description = "Provides the SPA index entry file on all relevant ui paths.")
 @Controller
 @RequiredArgsConstructor
 @Slf4j

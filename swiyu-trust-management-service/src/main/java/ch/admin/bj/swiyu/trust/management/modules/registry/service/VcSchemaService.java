@@ -29,6 +29,15 @@ public class VcSchemaService {
     private final VcSchemaUrlValidator vcSchemaUrlValidator;
     private final ObjectMapper objectMapper;
 
+    private static VcSchemaDto toDto(VcSchema vcSchema) {
+        return new VcSchemaDto(
+            vcSchema.getId(),
+            vcSchema.getFile(),
+            vcSchema.getPath(),
+            VcSchemaStatusDto.valueOf(vcSchema.getStatus().name())
+        );
+    }
+
     @Transactional(transactionManager = REGISTRY_TRANSACTION_MANAGER)
     public VcSchemaDto publishVcSchema(String file)
         throws VcSchemaUrlValidationFailedException, VcSchemaAlreadyExistsException {
@@ -57,15 +66,6 @@ public class VcSchemaService {
         vcSchemaRepository.deleteById(id);
     }
 
-    private static VcSchemaDto toDto(VcSchema vcSchema) {
-        return new VcSchemaDto(
-            vcSchema.getId(),
-            vcSchema.getFile(),
-            vcSchema.getPath(),
-            VcSchemaStatusDto.valueOf(vcSchema.getStatus().name())
-        );
-    }
-
     /*
      * Extracts the user provided last path segment of the vct URL which served as unique identifier
      */
@@ -74,13 +74,13 @@ public class VcSchemaService {
         JsonNode vcSchema;
         try {
             vcSchema = objectMapper.readTree(file);
-        } catch (JacksonException e) {
+        } catch (JacksonException _) {
             throw new VcSchemaPublicationFailedException("File of vc schema submission is invalid json");
         }
         String vct;
         try {
-            vct = vcSchema.get("vct").asText();
-        } catch (NullPointerException e) {
+            vct = vcSchema.get("vct").asString();
+        } catch (NullPointerException _) {
             throw new VcSchemaPublicationFailedException("File of vc schema submission doesn't contain vct property");
         }
         return vcSchemaUrlValidator.getVctResourcePath(vct); // This will throw an exception if the URL is invalid

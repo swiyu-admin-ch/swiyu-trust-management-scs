@@ -8,9 +8,9 @@ import org.springframework.stereotype.Component;
 @Component
 public class VcSchemaUrlValidator {
 
+    private static final String VC_SCHEMA_URL_REGEX = "/([a-zA-Z0-9/\\-_]*[a-zA-Z0-9])$";
     private final RegistryProperties registryProperties;
     private final Pattern vcSchemaUrlPattern;
-    private static final String VC_SCHEMA_URL_REGEX = "/([a-zA-Z0-9/\\-_]*[a-zA-Z0-9])$";
 
     public VcSchemaUrlValidator(RegistryProperties registryProperties) {
         this.registryProperties = registryProperties;
@@ -23,7 +23,7 @@ public class VcSchemaUrlValidator {
         try {
             validateIsValidVcSchemaUrl(absoluteVcSchemaUrl);
             return false;
-        } catch (VcSchemaUrlValidationFailedException e) {
+        } catch (VcSchemaUrlValidationFailedException _) {
             return true;
         }
     }

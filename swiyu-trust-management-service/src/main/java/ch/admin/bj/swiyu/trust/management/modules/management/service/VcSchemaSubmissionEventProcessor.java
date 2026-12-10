@@ -8,11 +8,7 @@ import ch.admin.bj.swiyu.trust.client.core.business.internal.api.VcSchemaSubmiss
 import ch.admin.bj.swiyu.trust.client.core.business.internal.model.VcSchemaSubmissionDto;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditMapper;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.ExternalSystem;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.ExternalSystemException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.VcSchemaAlreadyExistsException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.VcSchemaPublicationFailedException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.VcSchemaUrlValidationFailedException;
+import ch.admin.bj.swiyu.trust.management.modules.common.exception.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.event.TiVcSchemaPublishingFailedEventBuilder;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.event.TiVcSchemaPublishingSucceededEventBuilder;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;

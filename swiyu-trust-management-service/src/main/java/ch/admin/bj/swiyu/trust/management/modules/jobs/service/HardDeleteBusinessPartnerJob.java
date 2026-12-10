@@ -46,6 +46,24 @@ public class HardDeleteBusinessPartnerJob {
     private final TaskService taskService;
     private final DeleteBusinessPartnerTaskService deleteBusinessPartnerTaskService;
 
+    /**
+     * {@code hardDeleteDueUntil} is an instant, not a date: the upper bound must not include tasks whose waiting period
+     * ends later today. {@code OPENED} is the only pending state a delete task can be in - it has no request for more
+     * information.
+     */
+    private static TaskFilterDto dueForApprovalFilter() {
+        return new TaskFilterDto(
+            null,
+            null,
+            null,
+            null,
+            List.of(TaskStatusDto.OPENED.name()),
+            null,
+            List.of(DELETE_BUSINESS_PARTNER_TASK_TYPE),
+            Instant.now()
+        );
+    }
+
     @Scheduled(cron = "${app.jobs.hard-delete-business-partner-cron}")
     @SchedulerLock(name = Lock.HARD_DELETE_BUSINESS_PARTNER)
     public void approveDeleteTasksThatAreDue() {
@@ -71,23 +89,5 @@ public class HardDeleteBusinessPartnerJob {
                 failed
             );
         }
-    }
-
-    /**
-     * {@code hardDeleteDueUntil} is an instant, not a date: the upper bound must not include tasks whose waiting period
-     * ends later today. {@code OPENED} is the only pending state a delete task can be in - it has no request for more
-     * information.
-     */
-    private static TaskFilterDto dueForApprovalFilter() {
-        return new TaskFilterDto(
-            null,
-            null,
-            null,
-            null,
-            List.of(TaskStatusDto.OPENED.name()),
-            null,
-            List.of(DELETE_BUSINESS_PARTNER_TASK_TYPE),
-            Instant.now()
-        );
     }
 }

@@ -59,6 +59,10 @@ public class TrustOnboardingTaskService {
      */
     @Transactional
     public UUID createTask(TrustOnboardingSubmissionDto trustOnboardingSubmission, String currentUserName) {
+        return _createTask(trustOnboardingSubmission, currentUserName);
+    }
+
+    private UUID _createTask(TrustOnboardingSubmissionDto trustOnboardingSubmission, String currentUserName) {
         var dueAt = calculateDueAt(trustOnboardingSubmission);
         var task = switch (trustOnboardingSubmission.getType()) {
             case REGISTRATION -> TrustOnboardingTask.createRegistrationTask(
@@ -105,7 +109,7 @@ public class TrustOnboardingTaskService {
             trustOnboardingSubmission.getId()
         );
         if (existingTask == null) {
-            return createTask(trustOnboardingSubmission, currentUserName);
+            return _createTask(trustOnboardingSubmission, currentUserName);
         }
         existingTask.resubmit(calculateDueAt(trustOnboardingSubmission));
         taskRepository.save(existingTask);
@@ -173,6 +177,10 @@ public class TrustOnboardingTaskService {
 
     @Transactional
     public void reject(UUID taskId, RejectTaskActionDto request, String triggeredBy) {
+        _reject(taskId, request, triggeredBy);
+    }
+
+    private void _reject(UUID taskId, RejectTaskActionDto request, String triggeredBy) {
         log.info("Task {} is rejected by {}", taskId.toString(), triggeredBy);
         var task = getTrustOnboardingTask(taskId);
         validateActionAllowed(task, triggeredBy, REJECT);
@@ -273,7 +281,7 @@ public class TrustOnboardingTaskService {
                 "Task {} is automatically rejected due to exceeding its rejection-enforcement deadline",
                 task.getId()
             );
-            reject(
+            _reject(
                 task.getId(),
                 new RejectTaskActionDto(
                     TrustOnboardingRejectReasonDto.NO_RESPONSE_FROM_APPLICANT,

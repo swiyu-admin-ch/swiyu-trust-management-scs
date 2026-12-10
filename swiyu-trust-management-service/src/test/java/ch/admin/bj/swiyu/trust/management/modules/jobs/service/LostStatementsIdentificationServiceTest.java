@@ -5,9 +5,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreEntity;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreEntityRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreStatus;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.Statement;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.StatementRepository;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.StatementType;
@@ -19,7 +16,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class LostStatementsIdentificationServiceTest {
@@ -29,9 +25,6 @@ class LostStatementsIdentificationServiceTest {
 
     @Mock
     private StatementRepository statementRepository;
-
-    @Mock
-    private DatastoreEntityRepository datastoreEntityRepository;
 
     @InjectMocks
     private LostStatementsIdentificationService service;
@@ -47,33 +40,14 @@ class LostStatementsIdentificationServiceTest {
         );
     }
 
-    private static DatastoreEntity datastoreEntity(DatastoreStatus status) {
-        var entity = new DatastoreEntity();
-        ReflectionTestUtils.setField(entity, "id", UUID.randomUUID());
-        entity.changeStatus(status);
-        return entity;
-    }
-
     private void givenRegistryStatements(Statement... statements) {
         when(statementRepository.findAllByIsActiveInStatuslistAndIsSoftDeleted(true, false)).thenReturn(
             Stream.of(statements)
         );
     }
 
-    private void givenRegistryV1Statements(DatastoreEntity... entities) {
-        when(datastoreEntityRepository.findAllByStatus(DatastoreStatus.ACTIVE)).thenReturn(Stream.of(entities));
-    }
-
     private void givenStatementIsKnownToManagementDatabase(Statement statement, boolean exists) {
-        when(
-            trustStatementPartnerLinkRepository.existsByIdOrTrustRegistryEntryId(statement.getId(), statement.getId())
-        ).thenReturn(exists);
-    }
-
-    private void givenStatementIsKnownToManagementDatabase(DatastoreEntity entity, boolean exists) {
-        when(
-            trustStatementPartnerLinkRepository.existsByIdOrTrustRegistryEntryId(entity.getId(), entity.getId())
-        ).thenReturn(exists);
+        when(trustStatementPartnerLinkRepository.existsById(statement.getId())).thenReturn(exists);
     }
 
     @Test
@@ -141,72 +115,5 @@ class LostStatementsIdentificationServiceTest {
         // THEN
         assertThat(modifiedCount).isZero();
         verify(statementRepository).saveAll(List.of());
-    }
-
-    @Test
-    void resolveV1Statements_deactivatesLostDatastoreEntity() {
-        // GIVEN
-        var lostEntity = datastoreEntity(DatastoreStatus.ACTIVE);
-        givenRegistryV1Statements(lostEntity);
-        givenStatementIsKnownToManagementDatabase(lostEntity, false);
-
-        // WHEN
-        var modifiedCount = service.resolveV1Statements();
-
-        // THEN
-        assertThat(modifiedCount).isEqualTo(1);
-        assertThat(lostEntity.getStatus()).isEqualTo(DatastoreStatus.DEACTIVATED);
-        verify(datastoreEntityRepository).saveAll(List.of(lostEntity));
-    }
-
-    @Test
-    void resolveV1Statements_keepsDatastoreEntityPresentInManagementDatabase() {
-        // GIVEN
-        var knownEntity = datastoreEntity(DatastoreStatus.ACTIVE);
-        givenRegistryV1Statements(knownEntity);
-        givenStatementIsKnownToManagementDatabase(knownEntity, true);
-
-        // WHEN
-        var modifiedCount = service.resolveV1Statements();
-
-        // THEN
-        assertThat(modifiedCount).isZero();
-        assertThat(knownEntity.getStatus()).isEqualTo(DatastoreStatus.ACTIVE);
-        verify(datastoreEntityRepository).saveAll(List.of());
-    }
-
-    @Test
-    void resolveV1Statements_onlyDeactivatesLostDatastoreEntities() {
-        // GIVEN
-        var lostEntity = datastoreEntity(DatastoreStatus.ACTIVE);
-        var firstKnownEntity = datastoreEntity(DatastoreStatus.ACTIVE);
-        var secondKnownEntity = datastoreEntity(DatastoreStatus.ACTIVE);
-        givenRegistryV1Statements(lostEntity, firstKnownEntity, secondKnownEntity);
-        givenStatementIsKnownToManagementDatabase(lostEntity, false);
-        givenStatementIsKnownToManagementDatabase(firstKnownEntity, true);
-        givenStatementIsKnownToManagementDatabase(secondKnownEntity, true);
-
-        // WHEN
-        var modifiedCount = service.resolveV1Statements();
-
-        // THEN
-        assertThat(modifiedCount).isEqualTo(1);
-        assertThat(lostEntity.getStatus()).isEqualTo(DatastoreStatus.DEACTIVATED);
-        assertThat(firstKnownEntity.getStatus()).isEqualTo(DatastoreStatus.ACTIVE);
-        assertThat(secondKnownEntity.getStatus()).isEqualTo(DatastoreStatus.ACTIVE);
-        verify(datastoreEntityRepository).saveAll(List.of(lostEntity));
-    }
-
-    @Test
-    void resolveV1Statements_withoutCandidatesModifiesNothing() {
-        // GIVEN
-        givenRegistryV1Statements();
-
-        // WHEN
-        var modifiedCount = service.resolveV1Statements();
-
-        // THEN
-        assertThat(modifiedCount).isZero();
-        verify(datastoreEntityRepository).saveAll(List.of());
     }
 }

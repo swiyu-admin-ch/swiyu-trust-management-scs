@@ -1,11 +1,6 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.infrastructure.web.controller;
 
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerIdentityNotActiveException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerNotDeletableException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.ExternalSystemProxyException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFoundException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.TaskStatusTransitionException;
-import ch.admin.bj.swiyu.trust.management.modules.common.exception.TrustStatementValidationFailedException;
+import ch.admin.bj.swiyu.trust.management.modules.common.exception.*;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;

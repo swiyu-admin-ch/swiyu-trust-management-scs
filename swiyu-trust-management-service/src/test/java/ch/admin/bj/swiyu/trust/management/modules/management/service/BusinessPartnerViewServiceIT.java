@@ -13,11 +13,7 @@ import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
 import ch.admin.bj.swiyu.trust.management.test.TestRepositories;
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,7 +39,9 @@ class BusinessPartnerViewServiceIT {
     private static final UUID ONLY_SYNCED = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID ONLY_ONBOARDED = UUID.fromString("33333333-3333-3333-3333-333333333333");
 
-    /** Narrows every assertion to the partners of this test, since the database container is shared. */
+    /**
+     * Narrows every assertion to the partners of this test, since the database container is shared.
+     */
     private static final String SCOPE = "ViewTest";
 
     private static final String ACME = "Acme AG";
@@ -59,6 +57,32 @@ class BusinessPartnerViewServiceIT {
 
     @Autowired
     private TestRepositories repos;
+
+    private static String scoped(String name) {
+        return SCOPE + " " + name;
+    }
+
+    private static BusinessPartner projection(UUID id, String name) {
+        var partner = BusinessPartner.createFor(id);
+        partner.sync(scoped(name), "CHE-123.456.789", BusinessPartnerType.BUSINESS, true, Instant.now());
+        return partner;
+    }
+
+    private static BusinessPartnerIdentity identity(UUID id, String name, BusinessPartnerIdentityStatus status) {
+        return new BusinessPartnerIdentity(
+            id,
+            Map.of(DEFAULT_KEY, scoped(name), "de-CH", scoped(name)),
+            Instant.now(),
+            "CHE-123.456.789",
+            false,
+            "de-CH",
+            status,
+            false,
+            VALID_UNTIL,
+            null,
+            Set.of("did:example:" + id)
+        );
+    }
 
     @BeforeEach
     void setUp() {
@@ -155,31 +179,5 @@ class BusinessPartnerViewServiceIT {
         return service
             .getBusinessPartnerViews(new BusinessPartnerViewFilterDto(searchText), FIRST_PAGE_BY_NAME)
             .getContent();
-    }
-
-    private static String scoped(String name) {
-        return SCOPE + " " + name;
-    }
-
-    private static BusinessPartner projection(UUID id, String name) {
-        var partner = BusinessPartner.createFor(id);
-        partner.sync(scoped(name), "CHE-123.456.789", BusinessPartnerType.BUSINESS, true, Instant.now());
-        return partner;
-    }
-
-    private static BusinessPartnerIdentity identity(UUID id, String name, BusinessPartnerIdentityStatus status) {
-        return new BusinessPartnerIdentity(
-            id,
-            Map.of(DEFAULT_KEY, scoped(name), "de-CH", scoped(name)),
-            Instant.now(),
-            "CHE-123.456.789",
-            false,
-            "de-CH",
-            status,
-            false,
-            VALID_UNTIL,
-            null,
-            Set.of("did:example:" + id)
-        );
     }
 }

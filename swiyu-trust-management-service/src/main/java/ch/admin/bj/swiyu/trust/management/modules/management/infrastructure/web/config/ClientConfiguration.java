@@ -1,11 +1,13 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.infrastructure.web.config;
 
-import jakarta.annotation.*;
-import lombok.*;
-import lombok.extern.slf4j.*;
-import org.springframework.boot.http.client.*;
-import org.springframework.context.annotation.*;
-import org.springframework.http.client.*;
+import jakarta.annotation.PostConstruct;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 
 @Slf4j
 @Configuration

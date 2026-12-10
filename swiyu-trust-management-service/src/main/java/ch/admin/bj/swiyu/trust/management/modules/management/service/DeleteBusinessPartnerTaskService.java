@@ -1,9 +1,7 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
 import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditMapper.toAuditJson;
-import static ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerDeletionError.OPEN_DELETION_REQUEST_EXISTS;
-import static ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerDeletionError.PARTNER_NOT_CLEARED_FOR_DELETION;
-import static ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerDeletionError.PARTNER_NOT_SYNCED;
+import static ch.admin.bj.swiyu.trust.management.modules.common.exception.BusinessPartnerDeletionError.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskActionsResolver.resolvePossibleActions;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskActionsResolver.validateActionAllowed;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskMapper.toDeleteBusinessPartnerTaskDto;
@@ -270,7 +268,7 @@ public class DeleteBusinessPartnerTaskService {
     private DeleteBusinessPartnerTask saveSingleOpenTask(DeleteBusinessPartnerTask task, UUID partnerId) {
         try {
             return deleteBusinessPartnerTaskRepository.saveAndFlush(task);
-        } catch (DataIntegrityViolationException e) {
+        } catch (DataIntegrityViolationException _) {
             throw new BusinessPartnerNotDeletableException(
                 OPEN_DELETION_REQUEST_EXISTS,
                 "Business partner %s already has an open deletion request.".formatted(partnerId)

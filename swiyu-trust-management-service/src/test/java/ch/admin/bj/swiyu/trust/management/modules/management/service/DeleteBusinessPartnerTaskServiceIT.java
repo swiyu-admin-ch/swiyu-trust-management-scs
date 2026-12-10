@@ -1,17 +1,8 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.within;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.clearInvocations;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import ch.admin.bit.jeap.security.resource.properties.AuthorizationServerConfigProperties;
 import ch.admin.bit.jeap.security.resource.properties.ResourceServerProperties;
@@ -35,11 +26,7 @@ import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.Ou
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.DeleteBusinessPartnerTask;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskType;
-import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.DataJpaTestKafkaConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.MockAuditPublisherTestConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
-import ch.admin.bj.swiyu.trust.management.test.TestRepositories;
+import ch.admin.bj.swiyu.trust.management.test.*;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -287,8 +274,8 @@ class DeleteBusinessPartnerTaskServiceIT {
         );
         accepted.approve();
         var task = repos.deleteBusinessPartnerTask.saveAndFlush(accepted);
-
-        assertThatThrownBy(() -> service.approve(task.getId(), "SYSTEM")).isInstanceOf(IllegalStateException.class);
+        var taskId = task.getId();
+        assertThatThrownBy(() -> service.approve(taskId, "SYSTEM")).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(outboxEventPublisher, auditPublisher);
     }
 
@@ -340,7 +327,8 @@ class DeleteBusinessPartnerTaskServiceIT {
 
     @Test
     void approveWithoutDelay_whenThereIsNoDeletionRequest_thenNotFound() {
-        assertThatThrownBy(() -> service.approveWithoutDelay(UUID.randomUUID(), "devops")).isInstanceOf(
+        var randBpId = UUID.randomUUID();
+        assertThatThrownBy(() -> service.approveWithoutDelay(randBpId, "devops")).isInstanceOf(
             ResourceNotFoundException.class
         );
         verifyNoInteractions(outboxEventPublisher);

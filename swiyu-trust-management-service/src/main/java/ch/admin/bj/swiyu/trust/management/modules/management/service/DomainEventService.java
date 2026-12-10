@@ -25,6 +25,33 @@ public class DomainEventService {
 
     private final DomainEventLogRepository domainEventLogRepository;
 
+    /**
+     * Only one of the reference columns is set per event type, so the log line names the one that is.
+     */
+    private static String subjectOf(DomainEventLog event) {
+        if (event.getTaskId() != null) {
+            return "taskId=" + event.getTaskId();
+        }
+        if (event.getNonCompliantActorId() != null) {
+            return "nonCompliantActorId=" + event.getNonCompliantActorId();
+        }
+        if (event.getProtectedIssuanceEntryId() != null) {
+            return "protectedIssuanceEntryId=" + event.getProtectedIssuanceEntryId();
+        }
+        if (event.getProtectedIssuanceAuthorizationId() != null) {
+            return (
+                "protectedIssuanceAuthorizationId=" +
+                event.getProtectedIssuanceAuthorizationId() +
+                ", businessPartnerId=" +
+                event.getBusinessPartnerId()
+            );
+        }
+        if (event.getProtectedVerificationAuthorizationId() != null) {
+            return "protectedVerificationAuthorizationId=" + event.getProtectedVerificationAuthorizationId();
+        }
+        return "no reference";
+    }
+
     @Transactional
     public void trustOnboardingSubmissionReceived(UUID taskId, String triggeredBy) {
         saveAndLog(DomainEventLog.createTaskDomainEventLog(TRUST_ONBOARDING_SUBMISSION_RECEIVED, triggeredBy, taskId));
@@ -293,33 +320,6 @@ public class DomainEventService {
             saved.getTriggeredBy(),
             saved.getId()
         );
-    }
-
-    /**
-     * Only one of the reference columns is set per event type, so the log line names the one that is.
-     */
-    private static String subjectOf(DomainEventLog event) {
-        if (event.getTaskId() != null) {
-            return "taskId=" + event.getTaskId();
-        }
-        if (event.getNonCompliantActorId() != null) {
-            return "nonCompliantActorId=" + event.getNonCompliantActorId();
-        }
-        if (event.getProtectedIssuanceEntryId() != null) {
-            return "protectedIssuanceEntryId=" + event.getProtectedIssuanceEntryId();
-        }
-        if (event.getProtectedIssuanceAuthorizationId() != null) {
-            return (
-                "protectedIssuanceAuthorizationId=" +
-                event.getProtectedIssuanceAuthorizationId() +
-                ", businessPartnerId=" +
-                event.getBusinessPartnerId()
-            );
-        }
-        if (event.getProtectedVerificationAuthorizationId() != null) {
-            return "protectedVerificationAuthorizationId=" + event.getProtectedVerificationAuthorizationId();
-        }
-        return "no reference";
     }
 
     @Transactional(readOnly = true)

@@ -12,10 +12,10 @@ import org.springframework.validation.annotation.Validated;
  * which serves the waiting period to the frontend - may read it directly.
  *
  * @param hardDeleteDelay Time between the creation of a delete-business-partner task and the moment it becomes due
- *     for auto-approval, i.e. how long the deletion can still be called off. Any unit is allowed: {@code 5m} on the
- *     lower stages so e2e tests do not have to wait, {@code 2d} on PRD. {@link DurationUnit} does not restrict the
- *     unit, it only decides how a value without one is read - a bare {@code 2} means two days and not two
- *     milliseconds, which is Spring's default for {@link Duration}.
+ *                        for auto-approval, i.e. how long the deletion can still be called off. Any unit is allowed: {@code 5m} on the
+ *                        lower stages so e2e tests do not have to wait, {@code 2d} on PRD. {@link DurationUnit} does not restrict the
+ *                        unit, it only decides how a value without one is read - a bare {@code 2} means two days and not two
+ *                        milliseconds, which is Spring's default for {@link Duration}.
  */
 @Validated
 @ConfigurationProperties(prefix = "app.offboarding")

@@ -15,7 +15,6 @@ public class TrustStatementPartnerLinkDto {
     String subject;
     TrustStatementTypeDto type;
     TrustStatementPartnerLinkStatusDto status;
-    IssuerVcStatusDto vcStatus;
     TrustRegistryStatusDto trustRegistryStatus;
     Instant validFrom;
     Instant validUntil;

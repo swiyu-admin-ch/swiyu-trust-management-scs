@@ -2,7 +2,10 @@ package ch.admin.bj.swiyu.trust.management.test;
 
 import static ch.admin.bj.swiyu.trust.management.modules.common.i18n.LocalizedMapUtil.fromLanguages;
 
-import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.IdentityV2RequestDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.ProtectedIssuanceAuthorizationV2RequestDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.ProtectedVerificationAuthorizationV2RequestDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.VerificationQueryV2RequestDto;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.time.Instant;
@@ -26,38 +29,6 @@ public class RequestTestData {
     public static final ObjectMapper objectMapper = tools.jackson.databind.json.JsonMapper.builder()
         .findAndAddModules()
         .build();
-
-    public static IdentityV1RequestDto tsIdentityV1RequestDto() {
-        return tsIdentityV1RequestDto(SUBJECT_A);
-    }
-
-    public static IdentityV1RequestDto tsIdentityV1RequestDto(String subject) {
-        return new IdentityV1RequestDto(
-            subject,
-            Instant.now(),
-            Instant.now().plus(Duration.ofDays(365)),
-            localizedText(
-                "Beispielorganisation",
-                Map.of(
-                    "en",
-                    "Example Organization",
-                    "de-CH",
-                    "Beispielorganisation",
-                    "fr-CH",
-                    "Exemple d'organisation",
-                    "it-CH",
-                    "Organizzazione di esempio",
-                    "rm-CH",
-                    "organisaziun exemplarica"
-                )
-            ),
-            true,
-            List.of(
-                new IdentityV1RequestDto.RegistryIdDto("UID", "CHE-000.000.000"),
-                new IdentityV1RequestDto.RegistryIdDto("LEI", "0A1B2C3D4E5F6G7H8J9I")
-            )
-        );
-    }
 
     public static IdentityV2RequestDto tsIdentityV2RequestDto() {
         return tsIdentityV2RequestDto(BUSINESS_PARTNER_A_ID, SUBJECT_A);
@@ -92,15 +63,6 @@ public class RequestTestData {
         );
     }
 
-    public static IssuanceV1RequestDto tsIssuanceV1RequestDto() {
-        return new IssuanceV1RequestDto(
-            SUBJECT_A,
-            Instant.now(),
-            Instant.now().plus(Duration.ofDays(365)),
-            "https://trust-reg.trust-infra.swiyu.admin.ch/api/v1/vc-schema/test-vc-schema"
-        );
-    }
-
     public static VerificationQueryV2RequestDto tsVerificationQueryV2RequestDto() {
         return new VerificationQueryV2RequestDto(
             BUSINESS_PARTNER_A_ID,
@@ -114,15 +76,6 @@ public class RequestTestData {
                 "test",
                 objectMapper.createObjectNode()
             )
-        );
-    }
-
-    public static VerificationV1RequestDto tsVerificationV1RequestDto() {
-        return new VerificationV1RequestDto(
-            SUBJECT_A,
-            Instant.now(),
-            Instant.now().plus(Duration.ofDays(365)),
-            "https://trust-reg.trust-infra.swiyu.admin.ch/api/v1/vc-schema/test-vc-schema"
         );
     }
 

@@ -12,6 +12,10 @@ import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboarding
 import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustOnboardingRejectReasonDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustStatementPartnerLinkDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskStatus;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TaskType;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTask;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.task.TrustOnboardingTaskRepository;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingEntityNameValidator;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingSubmissionEventProcessor;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustStatementService;
@@ -75,7 +79,6 @@ class TrustOnboardingSubmissionEventProcessorAutomaticApprovalEnabledIT {
         );
         var newStatement = new TrustStatementPartnerLinkDto();
         newStatement.setId(UUID.randomUUID());
-        when(trustStatementService.issueAndPublishIdentityV1TrustStatement(any(), any())).thenReturn(newStatement);
         when(trustStatementService.issueAndPublishIdentityV2TrustStatement(any())).thenReturn(newStatement);
 
         when(
@@ -133,7 +136,6 @@ class TrustOnboardingSubmissionEventProcessorAutomaticApprovalEnabledIT {
         );
 
         // and nothing was approved or signed
-        verify(trustStatementService, never()).issueAndPublishIdentityV1TrustStatement(any(), any());
         verify(trustStatementService, never()).issueAndPublishIdentityV2TrustStatement(any());
     }
 }

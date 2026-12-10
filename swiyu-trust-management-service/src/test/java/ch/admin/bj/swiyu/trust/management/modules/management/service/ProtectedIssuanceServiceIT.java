@@ -2,13 +2,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceAuthorization;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceAuthorizationRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceEntry;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceEntryRepository;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
 import ch.admin.bj.swiyu.trust.management.test.DataJpaTestConfiguration;
 import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
@@ -56,6 +50,22 @@ class ProtectedIssuanceServiceIT {
     @MockitoBean
     DomainEventService domainEventService;
 
+    private static BusinessPartnerIdentity businessPartnerIdentity(UUID partnerId) {
+        return new BusinessPartnerIdentity(
+            partnerId,
+            Map.of("default", "Acme AG"),
+            Instant.now(),
+            "CHE-123.456.789",
+            true,
+            "de",
+            BusinessPartnerIdentityStatus.ACTIVE,
+            false,
+            Instant.now().plusSeconds(3600),
+            null,
+            Set.of()
+        );
+    }
+
     @BeforeEach
     void setUp() {
         protectedIssuanceAuthorizationRepository.deleteAllInBatch();
@@ -97,21 +107,5 @@ class ProtectedIssuanceServiceIT {
         protectedIssuanceService.hardDeleteByPartnerId(partnerId);
 
         assertThat(protectedIssuanceAuthorizationRepository.findAll()).containsExactly(otherPartnerAuthorization);
-    }
-
-    private static BusinessPartnerIdentity businessPartnerIdentity(UUID partnerId) {
-        return new BusinessPartnerIdentity(
-            partnerId,
-            Map.of("default", "Acme AG"),
-            Instant.now(),
-            "CHE-123.456.789",
-            true,
-            "de",
-            BusinessPartnerIdentityStatus.ACTIVE,
-            false,
-            Instant.now().plusSeconds(3600),
-            null,
-            Set.of()
-        );
     }
 }

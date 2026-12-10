@@ -10,11 +10,11 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Valid
-@Schema(name = "TrustStatementPartnerLinkV1Request")
+@Schema(name = "TrustStatementPartnerLinkRequest")
 @Getter
 @EqualsAndHashCode
 @NoArgsConstructor
-public abstract class V1RequestDto {
+public abstract class TrustStatementPartnerLinkRequestDto {
 
     @NotBlank
     @Schema(
@@ -31,7 +31,7 @@ public abstract class V1RequestDto {
     @Schema(description = "the valid to date", example = "2026-12-01T00:00:00Z")
     Instant validUntil;
 
-    protected V1RequestDto(String subject, Instant validFrom, Instant validUntil) {
+    protected TrustStatementPartnerLinkRequestDto(String subject, Instant validFrom, Instant validUntil) {
         this.subject = subject;
         this.validFrom = validFrom;
         this.validUntil = validUntil;

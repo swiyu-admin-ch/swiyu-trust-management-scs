@@ -13,7 +13,6 @@ import {Did} from './did';
 import {PartnerType} from './partner-type';
 import {TaskAction} from './task-action';
 import {TaskStatus} from './task-status';
-import {TrustOnboardingTaskType} from './trust-onboarding-task-type';
 
 export interface TrustOnboardingTask {
   id: string;
@@ -21,7 +20,7 @@ export interface TrustOnboardingTask {
   submittedAt: string;
   dueAt: string;
   state: TaskStatus;
-  taskType: TrustOnboardingTaskType;
+  taskType: TrustOnboardingTask.TaskTypeEnum;
   partnerType: PartnerType;
   uid?: string;
   isRegisteredInCommercialRegister?: boolean;
@@ -36,4 +35,11 @@ export interface TrustOnboardingTask {
   allowedActions: Set<TaskAction>;
   timesResubmitted?: number;
 }
-export namespace TrustOnboardingTask {}
+export namespace TrustOnboardingTask {
+  export const TaskTypeEnum = {
+    Registration: 'REGISTRATION',
+    ProfileChange: 'PROFILE_CHANGE',
+    Renewal: 'RENEWAL'
+  } as const;
+  export type TaskTypeEnum = (typeof TaskTypeEnum)[keyof typeof TaskTypeEnum];
+}

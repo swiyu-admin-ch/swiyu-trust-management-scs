@@ -6,18 +6,8 @@ import static ch.admin.bj.swiyu.trust.management.modules.common.security.Securit
 
 import ch.admin.bj.swiyu.trust.management.modules.management.api.ZasDataDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.*;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.AddInternalNoteTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.ApproveProtectedVerificationRequestTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.ApproveTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.RejectDeleteBusinessPartnerTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.RejectProtectedVerificationRequestTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.RejectTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.RequestMoreInformationTaskActionDto;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.DeleteBusinessPartnerTaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.ProtectedVerificationRequestTaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustAddDidTaskService;
-import ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingTaskService;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.service.*;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

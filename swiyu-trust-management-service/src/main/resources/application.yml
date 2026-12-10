@@ -77,7 +77,6 @@ spring:
             token-uri: ${AUTH_SWIYU_STATUS_REGISTRY_API_TOKEN_URI:}
   jackson:
     deserialization:
-      # TODO: Jackson 3 changed FAIL_ON_NULL_FOR_PRIMITIVES default to true - evaluate if you want stricter null-for-primitives validation
       fail-on-null-for-primitives: false
 
 jeap:
@@ -160,14 +159,6 @@ logging:
     ch.admin.bj.swiyu: DEBUG
     ch.admin.bit.jeap.log.RestRequestTracer: DEBUG
     ch.admin.bj.swiyu.didresolveradapter: INFO
-
-issuer:
-  status-list-uri: ${ISSUER_STATUS_LIST_URI:} # only 1 for now until we have management service with overflow-handling
-  management-api-url: ${ISSUER_MANAGEMENT_URL:}
-  oid4vci-api-url: ${ISSUER_OID4VCI_URL:}
-  signing:
-    jwt-signing-key: ${JWT_SIGNING_KEY:}
-    jwt-signing-key-id: ${JWT_SIGNING_KEY_ID:}
 
 registry:
   trust-registry-data-uri: ${TRUST_REGISTRY_DATA_URL:}

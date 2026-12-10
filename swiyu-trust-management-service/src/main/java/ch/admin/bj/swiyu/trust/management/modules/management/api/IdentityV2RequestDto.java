@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @EqualsAndHashCode(callSuper = true)
 @Schema(name = "IdentityV2Request")
 @NoArgsConstructor
-public class IdentityV2RequestDto extends V1RequestDto {
+public class IdentityV2RequestDto extends TrustStatementPartnerLinkRequestDto {
 
     @NotNull
     @Schema(description = "The Business Partner ID.")

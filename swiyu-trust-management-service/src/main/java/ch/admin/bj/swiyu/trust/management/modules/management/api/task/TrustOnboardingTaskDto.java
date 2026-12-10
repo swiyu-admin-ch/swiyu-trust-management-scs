@@ -3,21 +3,24 @@ package ch.admin.bj.swiyu.trust.management.modules.management.api.task;
 import ch.admin.bj.swiyu.trust.management.modules.common.i18n.ValidLocalizedMap;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.BusinessPartnerTypeDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.task.taskaction.TaskActionDto;
-import com.fasterxml.jackson.annotation.*;
-import io.swagger.v3.oas.annotations.media.*;
+import com.fasterxml.jackson.annotation.JsonValue;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import java.time.*;
-import java.util.*;
-import lombok.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 
 /**
- * @param uid Unternehmens-Identifikationsnummer (UID)
+ * @param uid      Unternehmens-Identifikationsnummer (UID)
  * @param taskType which of the re-verification flows the task belongs to - REGISTRATION for a first-time
- *     onboarding, PROFILE_CHANGE for an update of an already onboarded partner, RENEWAL for an extension
- *     that is approved automatically. The three behave differently on rejection, so the reviewer has to
- *     see which one is in front of them (EIDARTFE-1301, story S7). Same representation as
- *     {@link TaskListItemDto#taskType()}.
+ *                 onboarding, PROFILE_CHANGE for an update of an already onboarded partner, RENEWAL for an extension
+ *                 that is approved automatically. The three behave differently on rejection, so the reviewer has to
+ *                 see which one is in front of them (EIDARTFE-1301, story S7). Same representation as
+ *                 {@link TaskListItemDto#taskType()}.
  */
 @Schema(name = "TrustOnboardingTask", enumAsRef = true)
 public record TrustOnboardingTaskDto(

@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
         <groupId>ch.admin.bj.swiyu</groupId>
         <artifactId>swiyu-trust-management-scs</artifactId>
-        <version>5.7.10-SNAPSHOT</version>
+        <version>6.0.1-SNAPSHOT</version>
     </parent>
 
     <artifactId>swiyu-trust-management-service</artifactId>
@@ -278,17 +279,17 @@
         <dependency>
             <groupId>ch.admin.bj.swiyu.messagetype.ti</groupId>
             <artifactId>ti-business-partner-identity-activated-event</artifactId>
-            <version>3.0.0</version>
+            <version>4.0.0</version>
         </dependency>
         <dependency>
             <groupId>ch.admin.bj.swiyu.messagetype.ti</groupId>
             <artifactId>ti-business-partner-identity-deactivated-event</artifactId>
-            <version>2.0.0</version>
+            <version>3.0.0</version>
         </dependency>
         <dependency>
             <groupId>ch.admin.bj.swiyu.messagetype.ti</groupId>
             <artifactId>ti-business-partner-identity-updated-event</artifactId>
-            <version>3.0.0</version>
+            <version>4.0.0</version>
         </dependency>
         <dependency>
             <groupId>ch.admin.bj.swiyu.messagetype.ti</groupId>
@@ -444,50 +445,6 @@
                             <inputSpec>
                                 ${project.basedir}/../client-api-specs/core-business-service-b2b-status-openapi-spec.json
                             </inputSpec>
-                            <generateApiTests>false</generateApiTests>
-                            <generateModelTests>false</generateModelTests>
-                            <modelNameSuffix>Dto</modelNameSuffix>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>swiyu-issuer-management-client-generator</id>
-                        <goals>
-                            <goal>generate</goal>
-                        </goals>
-                        <configuration>
-                            <generatorName>java</generatorName>
-                            <library>restclient</library>
-                            <modelPackage>ch.admin.bj.swiyu.trust.client.issuer.management.model</modelPackage>
-                            <apiPackage>ch.admin.bj.swiyu.trust.client.issuer.management.api</apiPackage>
-                            <invokerPackage>ch.admin.bj.swiyu.trust.client.issuer.management.invoker
-                            </invokerPackage>
-                            <groupId>ch.admin.bj.swiyu</groupId>
-                            <artifactId>swiyu-issuer-management-client</artifactId>
-                            <artifactVersion>${project.version}</artifactVersion>
-                            <generateApiTests>false</generateApiTests>
-                            <inputSpec>${project.basedir}/../client-api-specs/issuer-management.json</inputSpec>
-                            <generateApiTests>false</generateApiTests>
-                            <generateModelTests>false</generateModelTests>
-                            <modelNameSuffix>Dto</modelNameSuffix>
-                        </configuration>
-                    </execution>
-                    <execution>
-                        <id>swiyu-issuer-oid4vci-client-generator</id>
-                        <goals>
-                            <goal>generate</goal>
-                        </goals>
-                        <configuration>
-                            <generatorName>java</generatorName>
-                            <library>restclient</library>
-                            <modelPackage>ch.admin.bj.swiyu.trust.client.issuer.oid4vci.model</modelPackage>
-                            <apiPackage>ch.admin.bj.swiyu.trust.client.issuer.oid4vci.api</apiPackage>
-                            <invokerPackage>ch.admin.bj.swiyu.trust.client.issuer.oid4vci.invoker
-                            </invokerPackage>
-                            <groupId>ch.admin.bj.swiyu</groupId>
-                            <artifactId>swiyu-issuer-oid4vci-client</artifactId>
-                            <artifactVersion>${project.version}</artifactVersion>
-                            <generateApiTests>false</generateApiTests>
-                            <inputSpec>${project.basedir}/../client-api-specs/issuer-oid4vci.json</inputSpec>
                             <generateApiTests>false</generateApiTests>
                             <generateModelTests>false</generateModelTests>
                             <modelNameSuffix>Dto</modelNameSuffix>

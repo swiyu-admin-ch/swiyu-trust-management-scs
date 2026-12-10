@@ -3,7 +3,10 @@ package ch.admin.bj.swiyu.trust.management.modules.common.security;
 import ch.admin.bit.jeap.domainevent.avro.AvroDomainEventPublisher;
 import ch.admin.bit.jeap.security.resource.token.JeapAuthenticationToken;
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -23,6 +26,7 @@ public class MessagingSecurityContext {
     /**
      * Set security context so that audit content still can be filled in case the entity change is triggered by
      * a kafka event and not an actual user request.
+     *
      * @param preferredUsername
      */
     private void setPreferredUser(String preferredUsername) {

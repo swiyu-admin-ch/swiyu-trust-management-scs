@@ -19,6 +19,9 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @ToString
 public class ProtectedVerificationAuthorization {
 
+    @Embedded
+    private final AuditMetadata audit = new AuditMetadata();
+
     @Id
     private UUID id;
 
@@ -27,9 +30,6 @@ public class ProtectedVerificationAuthorization {
 
     @NotNull
     private UUID businessPartnerIdentityId;
-
-    @Embedded
-    private final AuditMetadata audit = new AuditMetadata();
 
     public ProtectedVerificationAuthorization(
         UUID id,

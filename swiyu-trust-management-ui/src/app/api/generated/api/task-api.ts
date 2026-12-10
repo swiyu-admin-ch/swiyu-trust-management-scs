@@ -96,9 +96,7 @@ export interface GetTasksRequestParams {
   state?: Array<string>;
   assignee?: string;
   taskType?: Array<string>;
-  /**
-   * Only delete-business-partner tasks whose hardDeleteDueAt is at or before this instant, i.e. that are due for auto-approval.
-   */
+  /** Only delete-business-partner tasks whose hardDeleteDueAt is at or before this instant, i.e. that are due for auto-approval. */
   hardDeleteDueUntil?: string;
   /** Zero-based page index (0..N) */
   page?: number;

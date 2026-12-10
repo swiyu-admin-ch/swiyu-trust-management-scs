@@ -2,12 +2,12 @@ package ch.admin.bj.swiyu.trust.management.modules.common.audit;
 
 import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditorProvider.getCurrentAuditor;
 
-import ch.admin.bj.swiyu.trust.management.modules.common.security.*;
-import java.util.*;
-import lombok.extern.slf4j.*;
-import org.springframework.context.annotation.*;
-import org.springframework.data.domain.*;
-import org.springframework.data.jpa.repository.config.*;
+import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.domain.AuditorAware;
+import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 @Configuration

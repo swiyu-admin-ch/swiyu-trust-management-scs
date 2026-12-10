@@ -34,17 +34,6 @@ public record BusinessPartnerIdentityRelevantInformationUpdate(
     }
 
     /**
-     * The commercial register entry this update sets: the submitted value when the submission carries one, the current
-     * value otherwise. Both halves of that rule live here - {@link #toIsRegisteredInCommercialRegister} decides when
-     * the field is absent, this method decides what absent means - so a caller just assigns the result.
-     *
-     * @param current what the identity holds today
-     */
-    public Boolean isRegisteredInCommercialRegisterOr(Boolean current) {
-        return isRegisteredInCommercialRegister != null ? isRegisteredInCommercialRegister : current;
-    }
-
-    /**
      * A renewal carries no value for this flag (EIDARTFE-1301 lists it as not changeable), so null means unchanged
      * instead of false - otherwise a renewal would drop the commercial register entry. No caller unboxes the result:
      * {@link #isRegisteredInCommercialRegisterOr} resolves null against the stored value, and the registration path
@@ -76,5 +65,16 @@ public record BusinessPartnerIdentityRelevantInformationUpdate(
             return null;
         }
         return contactPerson.getCorrespondingLanguage().toString();
+    }
+
+    /**
+     * The commercial register entry this update sets: the submitted value when the submission carries one, the current
+     * value otherwise. Both halves of that rule live here - {@link #toIsRegisteredInCommercialRegister} decides when
+     * the field is absent, this method decides what absent means - so a caller just assigns the result.
+     *
+     * @param current what the identity holds today
+     */
+    public Boolean isRegisteredInCommercialRegisterOr(Boolean current) {
+        return isRegisteredInCommercialRegister != null ? isRegisteredInCommercialRegister : current;
     }
 }

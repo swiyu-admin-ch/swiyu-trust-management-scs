@@ -8,6 +8,7 @@ import org.springframework.validation.annotation.Validated;
 
 /**
  * Configuration for the ZAS (Zentrale Ausgleichsstelle) SBN API to request information concerning the AHV identificator
+ *
  * @param baseUrl
  */
 @Validated

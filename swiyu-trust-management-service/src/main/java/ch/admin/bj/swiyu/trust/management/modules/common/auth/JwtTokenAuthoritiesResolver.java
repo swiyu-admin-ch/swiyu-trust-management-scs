@@ -5,7 +5,10 @@ import static java.util.Objects.requireNonNull;
 import static org.springframework.util.CollectionUtils.isEmpty;
 
 import ch.admin.bit.jeap.security.resource.token.AuthoritiesResolver;
-import java.util.*;
+import java.util.Collection;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.GrantedAuthority;

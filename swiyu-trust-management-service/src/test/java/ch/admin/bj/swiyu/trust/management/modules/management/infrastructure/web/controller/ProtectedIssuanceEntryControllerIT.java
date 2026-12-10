@@ -10,11 +10,7 @@ import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIss
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkRepository;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
-import ch.admin.bj.swiyu.trust.management.test.AsyncTestConfig;
-import ch.admin.bj.swiyu.trust.management.test.MockAuditPublisherTestConfiguration;
-import ch.admin.bj.swiyu.trust.management.test.PostgreSQLContainerInitializer;
-import ch.admin.bj.swiyu.trust.management.test.RequestTestData;
-import ch.admin.bj.swiyu.trust.management.test.StatusListServiceTestConfiguration;
+import ch.admin.bj.swiyu.trust.management.test.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

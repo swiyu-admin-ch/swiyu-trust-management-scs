@@ -32,31 +32,6 @@ class BusinessPartnerHardDeletedEventProcessorTest {
 
     private BusinessPartnerHardDeletedEventProcessor processor;
 
-    @BeforeEach
-    void setUp() {
-        processor = new BusinessPartnerHardDeletedEventProcessor(businessPartnerSyncService, offboardingService);
-    }
-
-    @Test
-    void processBusinessPartnerHardDeletedEvent_syncsTheProjectionBeforeOffboarding() {
-        processor.processBusinessPartnerHardDeletedEvent(event(PARTNER_ID));
-
-        InOrder inOrder = inOrder(businessPartnerSyncService, offboardingService);
-        inOrder.verify(businessPartnerSyncService).syncPartner(PARTNER_ID);
-        inOrder.verify(offboardingService).hardDeleteBusinessPartner(PARTNER_ID);
-    }
-
-    @Test
-    void processBusinessPartnerHardDeletedEvent_propagatesFailuresSoTheMessageIsNotAcknowledged() {
-        doThrow(new IllegalStateException("offboarding failed"))
-            .when(offboardingService)
-            .hardDeleteBusinessPartner(PARTNER_ID);
-
-        assertThatThrownBy(() -> processor.processBusinessPartnerHardDeletedEvent(event(PARTNER_ID))).isInstanceOf(
-            IllegalStateException.class
-        );
-    }
-
     private static TiBusinessPartnerHardDeletedEvent event(UUID businessPartnerId) {
         var identity = AvroDomainEventIdentity.newBuilder()
             .setEventId(UUID.randomUUID().toString())
@@ -78,5 +53,30 @@ class BusinessPartnerHardDeletedEventProcessorTest {
             .setPayload(payload)
             .setDomainEventVersion("1.0.0")
             .build();
+    }
+
+    @BeforeEach
+    void setUp() {
+        processor = new BusinessPartnerHardDeletedEventProcessor(businessPartnerSyncService, offboardingService);
+    }
+
+    @Test
+    void processBusinessPartnerHardDeletedEvent_syncsTheProjectionBeforeOffboarding() {
+        processor.processBusinessPartnerHardDeletedEvent(event(PARTNER_ID));
+
+        InOrder inOrder = inOrder(businessPartnerSyncService, offboardingService);
+        inOrder.verify(businessPartnerSyncService).syncPartner(PARTNER_ID);
+        inOrder.verify(offboardingService).hardDeleteBusinessPartner(PARTNER_ID);
+    }
+
+    @Test
+    void processBusinessPartnerHardDeletedEvent_propagatesFailuresSoTheMessageIsNotAcknowledged() {
+        doThrow(new IllegalStateException("offboarding failed"))
+            .when(offboardingService)
+            .hardDeleteBusinessPartner(PARTNER_ID);
+        var event = event(PARTNER_ID);
+        assertThatThrownBy(() -> processor.processBusinessPartnerHardDeletedEvent(event)).isInstanceOf(
+            IllegalStateException.class
+        );
     }
 }

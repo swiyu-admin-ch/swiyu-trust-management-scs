@@ -1,10 +1,9 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
-import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus.ACTIVE;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus.INACTIVE;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.STATEMENT_TOMBSTONE;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2;
-import static ch.admin.bj.swiyu.trust.management.test.TrustStatementTestData.issuanceV1;
+import static ch.admin.bj.swiyu.trust.management.test.TrustStatementPartnerLinkTestData.generateIdTs;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -16,26 +15,16 @@ import static org.springframework.data.domain.Pageable.unpaged;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.IdentifierApi;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFoundException;
-import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.DeactivationRequestDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustStatementPartnerLinkFilterDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustStatementPartnerLinkListItemDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.TrustStatementTypeDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.IssuerJwtConfig;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.IssuerJwtProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.DefaultStatementProperties;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.JwtStatementDomainService;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.StatusListMetadataRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TokenStatusListBit;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TokenStatusListToken;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLink;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkRepository;
-import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkValidator;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreEntity;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.DatastoreEntityRepository;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.StatementRepository;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.VcEntity;
-import ch.admin.bj.swiyu.trust.management.modules.registry.domain.VcEntityRepository;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.TrustRegistryService;
 import ch.admin.bj.swiyu.trust.management.test.*;
@@ -57,9 +46,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 @Testcontainers
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -93,9 +79,6 @@ class TrustStatementServiceIT {
     TrustStatementPartnerLinkRepository trustStatementPartnerLinkRepository;
 
     @Autowired
-    ObjectMapper objectMapper;
-
-    @Autowired
     AsyncTestConfig asyncTestConfig;
 
     @Autowired
@@ -108,12 +91,6 @@ class TrustStatementServiceIT {
     BusinessPartnerIdentityRepository businessPartnerIdentityRepository;
 
     @Autowired
-    DatastoreEntityRepository datastoreEntityRepository;
-
-    @Autowired
-    VcEntityRepository vcEntityRepository;
-
-    @Autowired
     StatusListMetadataRepository statusListMetadataRepository;
 
     @Autowired
@@ -124,6 +101,9 @@ class TrustStatementServiceIT {
 
     @MockitoBean
     IdentifierApi identifierApi;
+
+    @Autowired
+    StatusListDomainService statusListDomainService;
 
     private static void verifyTrustStatementPublishedAudit(
         AuditPublisher auditPublisher,
@@ -163,38 +143,50 @@ class TrustStatementServiceIT {
         assertThat(jwtCaptor.getValue()).isEqualTo(expectedJwt);
     }
 
-    private JsonNode toJson(String jsonString) throws JacksonException {
-        return objectMapper.readTree(jsonString);
-    }
-
-    private JsonNode toJson(Map<String, Object> object) {
-        return objectMapper.valueToTree(object);
+    private static BusinessPartnerIdentity businessPartnerIdentity(UUID partnerId, String did) {
+        return new BusinessPartnerIdentity(
+            partnerId,
+            Map.of("default", "Acme AG"),
+            Instant.now(),
+            "CHE-123.456.789",
+            true,
+            "de",
+            BusinessPartnerIdentityStatus.ACTIVE,
+            false,
+            Instant.now().plusSeconds(3600),
+            null,
+            Set.of(did)
+        );
     }
 
     @BeforeEach
     void setUp() {
         asyncTestConfig.waitForAsyncOperationsFinished();
         reset(auditPublisher);
-        vcEntityRepository.deleteAllInBatch();
-        datastoreEntityRepository.deleteAllInBatch();
         statementRepository.deleteAllInBatch();
         trustStatementPartnerLinkRepository.deleteAllInBatch();
         businessPartnerIdentityRepository.deleteAllInBatch();
     }
 
     @Test
-    void getSubmissions() {
+    void getPartnerLinks_sortBySubject() {
         // GIVEN
-        trustStatementPartnerLinkRepository.save(issuanceV1("did:1"));
-        trustStatementPartnerLinkRepository.save(issuanceV1("did:2"));
-        var statement3 = trustStatementPartnerLinkRepository.saveAndFlush(issuanceV1("did:3"));
+        trustStatementPartnerLinkRepository.save(
+            generateIdTs(statusListDomainService.getNewStatusListEntry(), "did:example:1")
+        );
+        trustStatementPartnerLinkRepository.save(
+            generateIdTs(statusListDomainService.getNewStatusListEntry(), "did:example:2")
+        );
+        var statement3 = trustStatementPartnerLinkRepository.saveAndFlush(
+            generateIdTs(statusListDomainService.getNewStatusListEntry(), "did:example:3")
+        );
         // WHEN
         var result = trustStatementService.getPartnerLinks(
             new TrustStatementPartnerLinkFilterDto(
                 null,
                 null,
                 null, // subject
-                TrustStatementTypeDto.ISSUANCE_V1,
+                TrustStatementTypeDto.IDENTITY_V2,
                 null, // trustRegistryStatus
                 null, // lastModifiedBy
                 null // createdBy
@@ -209,8 +201,12 @@ class TrustStatementServiceIT {
     @Test
     void getPartnerLinks_hidesStatementTombstones() {
         // GIVEN
-        trustStatementPartnerLinkRepository.saveAndFlush(issuanceV1("did:visible"));
-        var tombstone = trustStatementPartnerLinkRepository.saveAndFlush(issuanceV1("did:tombstone"));
+        trustStatementPartnerLinkRepository.saveAndFlush(
+            generateIdTs(statusListDomainService.getNewStatusListEntry(), "did:visible")
+        );
+        var tombstone = trustStatementPartnerLinkRepository.saveAndFlush(
+            generateIdTs(statusListDomainService.getNewStatusListEntry())
+        );
         tombstone.convertToTombstone();
         trustStatementPartnerLinkRepository.saveAndFlush(tombstone);
 
@@ -226,7 +222,8 @@ class TrustStatementServiceIT {
             .extracting(TrustStatementPartnerLinkListItemDto::subject)
             .containsExactly("did:visible");
         assertThat(trustStatementService.count()).isEqualTo(1);
-        assertThatThrownBy(() -> trustStatementService.getPartnerLink(tombstone.getId())).isInstanceOf(
+        var tombstoneId = tombstone.getId();
+        assertThatThrownBy(() -> trustStatementService.getPartnerLink(tombstoneId)).isInstanceOf(
             ResourceNotFoundException.class
         );
     }
@@ -305,24 +302,13 @@ class TrustStatementServiceIT {
                 null
             )
         );
-        var datastore = datastoreEntityRepository.saveAndFlush(new DatastoreEntity());
-        vcEntityRepository.saveAndFlush(new VcEntity(datastore.getId(), "raw-vc", objectMapper.valueToTree(Map.of())));
-        var publishedV1 = TrustStatementPartnerLink.createIssuanceV1(
-            partnerId,
-            did,
-            Instant.now(),
-            Instant.now().plusSeconds(3600),
-            "https://example.com/vct"
-        );
-        publishedV1.persistReferencesAfterPublicationSucceeded(UUID.randomUUID(), datastore.getId(), ACTIVE);
-        trustStatementPartnerLinkRepository.saveAndFlush(publishedV1);
 
         // WHEN
         trustStatementService.hardDeleteByPartnerId(partnerId);
 
         // THEN every statement is a content-free tombstone
         assertThat(trustStatementPartnerLinkRepository.findAll())
-            .hasSize(4)
+            .hasSize(3)
             .allSatisfy(link -> {
                 assertThat(link.getType()).isEqualTo(STATEMENT_TOMBSTONE);
                 assertThat(link.getStatus()).isEqualTo(INACTIVE);
@@ -334,8 +320,6 @@ class TrustStatementServiceIT {
         ).isEqualTo(publishedV2Entity.getStatusListIndex());
         // AND the public copies in the registry database are gone
         assertThat(statementRepository.findById(publishedV2.getId())).isEmpty();
-        assertThat(datastoreEntityRepository.findById(datastore.getId())).isEmpty();
-        assertThat(vcEntityRepository.findByDatastoreEntityId(datastore.getId())).isEmpty();
         // AND the status list still revokes the index of the tombstoned statement
         var statusList = statusListMetadataRepository
             .findById(publishedV2Entity.getStatusListMetadataId())
@@ -376,23 +360,7 @@ class TrustStatementServiceIT {
 
         // AND a second run changes nothing
         trustStatementService.hardDeleteByPartnerId(partnerId);
-        assertThat(trustStatementPartnerLinkRepository.findAll()).hasSize(4);
-    }
-
-    private static BusinessPartnerIdentity businessPartnerIdentity(UUID partnerId, String did) {
-        return new BusinessPartnerIdentity(
-            partnerId,
-            Map.of("default", "Acme AG"),
-            Instant.now(),
-            "CHE-123.456.789",
-            true,
-            "de",
-            BusinessPartnerIdentityStatus.ACTIVE,
-            false,
-            Instant.now().plusSeconds(3600),
-            null,
-            Set.of(did)
-        );
+        assertThat(trustStatementPartnerLinkRepository.findAll()).hasSize(3);
     }
 
     @Test
@@ -418,89 +386,6 @@ class TrustStatementServiceIT {
             eq(0L),
             anyString(),
             anyString()
-        );
-    }
-
-    @Test
-    void createIdentityV1Submission() throws JacksonException {
-        // GIVEN
-        var request = RequestTestData.tsIdentityV1RequestDto();
-        var partnerId = UUID.randomUUID();
-        // WHEN
-        var partnerLink = trustStatementService.issueAndPublishIdentityV1TrustStatement(partnerId, request);
-        // THEN
-        assertThat(partnerLink.getTrustRegistryStatus()).isEqualTo(TrustRegistryStatusDto.ACTIVE);
-        assertThat(partnerLink.getType()).isEqualTo(TrustStatementTypeDto.IDENTITY_V1);
-        assertThat(toJson(partnerLink.getDetails())).isEqualTo(
-            toJson(
-                """
-                {
-                    "type":"TRUST_STATEMENT_IDENTITY_V1",
-                    "entityName":{
-                        "de-CH":"Beispielorganisation",
-                        "it-CH":"Organizzazione di esempio",
-                        "fr-CH":"Exemple d'organisation",
-                        "en":"Example Organization",
-                        "rm-CH":"organisaziun exemplarica"
-                    },
-                    "registryIds":[
-                        {
-                            "type":"UID",
-                            "value":"CHE-000.000.000"
-                        },
-                        {
-                            "type":"LEI",
-                            "value":"0A1B2C3D4E5F6G7H8J9I"
-                        }
-                    ],
-                    "isStateActor":true
-                }
-                """
-            )
-        );
-    }
-
-    @Test
-    void createIssuanceV1Submission() throws JacksonException {
-        // GIVEN
-        var request = RequestTestData.tsIssuanceV1RequestDto();
-        var partnerId = UUID.randomUUID();
-        // WHEN
-        var partnerLink = trustStatementService.issueAndPublishIssuanceV1TrustStatement(partnerId, request);
-        // THEN
-        assertThat(partnerLink.getTrustRegistryStatus()).isEqualTo(TrustRegistryStatusDto.ACTIVE);
-        assertThat(partnerLink.getType()).isEqualTo(TrustStatementTypeDto.ISSUANCE_V1);
-        assertThat(toJson(partnerLink.getDetails())).isEqualTo(
-            toJson(
-                """
-                        {
-                          "type": "TRUST_STATEMENT_ISSUANCE_V1",
-                          "canIssue": "https://trust-reg.trust-infra.swiyu.admin.ch/api/v1/vc-schema/test-vc-schema"
-                        }
-                """
-            )
-        );
-    }
-
-    @Test
-    void createVerficationV1Submission() throws JacksonException {
-        // GIVEN
-        var request = RequestTestData.tsVerificationV1RequestDto();
-        var partnerId = UUID.randomUUID();
-        // WHEN
-        var partnerLink = trustStatementService.issueAndPublishVerificationV1TrustStatement(partnerId, request);
-        // THEN
-        assertThat(partnerLink.getTrustRegistryStatus()).isEqualTo(TrustRegistryStatusDto.ACTIVE);
-        assertThat(partnerLink.getType()).isEqualTo(TrustStatementTypeDto.VERIFICATION_V1);
-        assertThat(toJson(partnerLink.getDetails())).isEqualTo(
-            toJson(
-                """
-                        {
-                          "type": "TRUST_STATEMENT_VERIFICATION_V1",
-                          "canVerify": "https://trust-reg.trust-infra.swiyu.admin.ch/api/v1/vc-schema/test-vc-schema"
-                        }
-                """
-            )
         );
     }
 }

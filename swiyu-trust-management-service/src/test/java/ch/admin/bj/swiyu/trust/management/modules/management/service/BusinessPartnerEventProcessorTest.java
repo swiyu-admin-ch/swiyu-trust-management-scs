@@ -25,18 +25,6 @@ class BusinessPartnerEventProcessorTest {
 
     private BusinessPartnerEventProcessor processor;
 
-    @BeforeEach
-    void setUp() {
-        processor = new BusinessPartnerEventProcessor(syncService);
-    }
-
-    @Test
-    void processBusinessPartnerUpdatedEvent_syncsThePartnerNamedInTheEvent() {
-        processor.processBusinessPartnerUpdatedEvent(event(PARTNER_ID));
-
-        verify(syncService).syncPartner(PARTNER_ID);
-    }
-
     private static TiBusinessPartnerUpdatedEvent event(UUID businessPartnerId) {
         var identity = AvroDomainEventIdentity.newBuilder()
             .setEventId(UUID.randomUUID().toString())
@@ -58,5 +46,17 @@ class BusinessPartnerEventProcessorTest {
             .setPayload(payload)
             .setDomainEventVersion("1.0.0")
             .build();
+    }
+
+    @BeforeEach
+    void setUp() {
+        processor = new BusinessPartnerEventProcessor(syncService);
+    }
+
+    @Test
+    void processBusinessPartnerUpdatedEvent_syncsThePartnerNamedInTheEvent() {
+        processor.processBusinessPartnerUpdatedEvent(event(PARTNER_ID));
+
+        verify(syncService).syncPartner(PARTNER_ID);
     }
 }

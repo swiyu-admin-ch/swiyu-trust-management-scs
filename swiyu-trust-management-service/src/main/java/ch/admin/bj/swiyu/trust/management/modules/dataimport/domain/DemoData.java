@@ -24,6 +24,7 @@ import lombok.experimental.UtilityClass;
     {
         "java:S1192", // Allow text repeats in demo data
         "java:S2386", // Sonar does not catch that the maps are unmodifiable
+        "java:S6539", // Monster class allowed for config
     }
 )
 @UtilityClass
