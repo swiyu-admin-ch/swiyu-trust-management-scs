@@ -46,6 +46,41 @@ package "Management" #E8F5E9 {
     DEACTIVATED
   }
 
+  entity BusinessPartner <<entity>> {
+    + UUID id
+    --
+    + String name
+    + String uid
+    + boolean hardDeleteAllowed
+    + Instant syncedAt
+    -- embedded --
+    + AuditMetadata audit
+  }
+
+  enum BusinessPartnerType {
+    GOVERNMENTAL_INSTITUTION
+    BUSINESS
+    INDIVIDUAL
+  }
+
+  entity BusinessPartnerView <<view>> {
+    + UUID businessPartnerId
+    -- BP only --
+    + String partnerName
+    + String uid
+    + BusinessPartnerType type
+    + boolean hardDeleteAllowed
+    + Instant syncedAt
+    -- BPI only --
+    + BusinessPartnerIdentityStatus status
+    + Instant validUntil
+    + Instant lastActivated
+    + Instant lastIssuanceAt
+    + Boolean isStateActor
+    + Boolean isRegisteredInCommercialRegister
+    + String correspondingLanguage
+  }
+
   entity Task <<entity>> {
     + UUID id
     --
@@ -71,6 +106,10 @@ package "Management" #E8F5E9 {
     + String permissionDid
   }
 
+  entity DeleteBusinessPartnerTask <<entity>> {
+    + Instant hardDeleteDueAt
+  }
+
   enum TaskStatus {
     REJECTED
     ACCEPTED
@@ -85,6 +124,7 @@ package "Management" #E8F5E9 {
     RENEWAL
     ADD_DID
     PROTECTED_VERIFICATION_REQUEST
+    DELETE_BUSINESS_PARTNER
   }
 
   entity TrustStatementPartnerLink <<entity>> {
@@ -94,8 +134,6 @@ package "Management" #E8F5E9 {
     + String subject
     + Instant validFrom
     + Instant validUntil
-    + UUID trustRegistryEntryId
-    + UUID trustIssuerCredentialId
     + UUID statusListMetadataId
     + Integer statusListIndex
     + UUID protectedIssuanceAuthorizationId
@@ -112,16 +150,21 @@ package "Management" #E8F5E9 {
   }
 
   enum TrustStatementPartnerLinkType {
-    TRUST_STATEMENT_IDENTITY_V1
-    TRUST_STATEMENT_ISSUANCE_V1
-    TRUST_STATEMENT_VERIFICATION_V1
     TRUST_STATEMENT_IDENTITY_V2
     TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2
     TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2
     TRUST_LIST_STATEMENT_NON_COMPLIANCE_V2
     TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2
     PUBLIC_STATEMENT_VERIFICATION_QUERY_V2
+    STATEMENT_TOMBSTONE
   }
+
+  note right of TrustStatementPartnerLinkType
+    Only Trust Protocol 2 and upward.
+    STATEMENT_TOMBSTONE is the technical row left
+    behind by a hard-deleted partner: it keeps the
+    revoke bit of a status list index.
+  end note
 
   entity StatusListMetadata <<entity>> {
     + UUID id
@@ -255,10 +298,14 @@ package "Management" #E8F5E9 {
 
   ' Relationships within Management
   BusinessPartnerIdentity --> BusinessPartnerIdentityStatus : status
+  BusinessPartner --> BusinessPartnerType : type
+  BusinessPartnerView --> BusinessPartnerType : "type (BP)"
+  BusinessPartnerView --> BusinessPartnerIdentityStatus : "status (BPI)"
   Task --> TaskStatus : status
   Task --> TaskType : taskType
   TrustOnboardingTask --|> Task
   TrustAddDidTask --|> Task
+  DeleteBusinessPartnerTask --|> Task
   ProtectedVerificationRequestTask --|> Task
   TrustStatementPartnerLink --> TrustStatementPartnerLinkStatus : status
   TrustStatementPartnerLink --> TrustStatementPartnerLinkType : type
@@ -269,29 +316,6 @@ package "Management" #E8F5E9 {
 
 ' ==================== REGISTRY ====================
 package "Registry" #EFEBE9 {
-
-  entity DatastoreEntity <<entity>> {
-    + UUID id
-    -- embedded --
-    + AuditMetadata auditMetadata
-  }
-
-  enum DatastoreStatus {
-    ACTIVE
-    DEACTIVATED
-    DISABLED
-    SETUP
-  }
-
-  entity NonComplianceList <<entity>> {
-    + UUID id
-    --
-    + Instant publishedAt
-    + Long version
-    + String payload
-    -- embedded --
-    + AuditMetadata auditMetadata
-  }
 
   entity Statement <<entity>> {
     + UUID id
@@ -314,17 +338,6 @@ package "Registry" #EFEBE9 {
     NON_COMPLIANCE_TRUST_LIST_STATEMENT_V2
   }
 
-  entity VcEntity <<entity>> {
-    + Long id
-    --
-    + UUID datastoreEntityId
-    + String rawVc
-    -- jsonb --
-    + JsonNode vcPayload
-    -- embedded --
-    + AuditMetadata audit
-  }
-
   entity VcSchema <<entity>> {
     + UUID id
     --
@@ -340,9 +353,7 @@ package "Registry" #EFEBE9 {
   }
 
   ' Relationships within Registry
-  DatastoreEntity --> DatastoreStatus : status
   Statement --> StatementType : type
-  VcEntity }o--|| DatastoreEntity : "datastoreEntityId"
   VcSchema --> VcSchemaStatus : status
 }
 

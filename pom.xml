@@ -10,13 +10,13 @@
             from the dependencyManagement section
          -->
         <!-- see https://github.com/jeap-admin-ch/jeap-spring-boot-parent/blob/main/CHANGELOG.md -->
-        <version>42.3.0</version>
+        <version>42.6.0</version>
         <relativePath />
     </parent>
 
     <groupId>ch.admin.bj.swiyu</groupId>
     <artifactId>swiyu-trust-management-scs</artifactId>
-    <version>6.0.1-SNAPSHOT</version>
+    <version>6.0.4</version>
     <packaging>pom</packaging>
 
     <properties>

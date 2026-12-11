@@ -4,7 +4,6 @@ import static ch.admin.bj.swiyu.trust.management.modules.common.persistence.Tran
 import static ch.admin.bj.swiyu.trust.management.modules.management.infrastructure.persistence.ManagementPersistenceConfig.MANAGEMENT_TRANSACTION_MANAGER_FACTORY;
 import static ch.admin.bj.swiyu.trust.management.modules.management.infrastructure.persistence.ManagementPersistenceConfig.PACKAGES_TO_SCAN;
 
-import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,14 +74,14 @@ public class ManagementPersistenceConfig {
     // "IllegalTransactionStateException: Pre-bound JDBC Connection found!" on registryTransactionManager).
     @Bean(name = { "managementDataSource", "dataSource" })
     public DataSource managementDataSource(DataSourceProperties managementDataSourceProperties) {
-        var config = new HikariConfig();
-        config.setJdbcUrl(managementDataSourceProperties.getUrl());
-        config.setUsername(managementDataSourceProperties.getUsername());
-        config.setPassword(managementDataSourceProperties.getPassword());
-        config.setDriverClassName(managementDataSourceProperties.getDriverClassName());
-        config.setSchema(jpaProperties.getProperties().get("hibernate.default_schema"));
-        config.setPoolName("connection-pool-management-db");
-        return new HikariDataSource(config);
+        var dataSource = new HikariDataSource();
+        dataSource.setJdbcUrl(managementDataSourceProperties.getUrl());
+        dataSource.setUsername(managementDataSourceProperties.getUsername());
+        dataSource.setPassword(managementDataSourceProperties.getPassword());
+        dataSource.setDriverClassName(managementDataSourceProperties.getDriverClassName());
+        dataSource.setSchema(jpaProperties.getProperties().get("hibernate.default_schema"));
+        dataSource.setPoolName("connection-pool-management-db");
+        return dataSource;
     }
 
     @Primary // only needed for tests since no solution found to run it without this annotation

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 6.0.4
+
+### Fixed
+
+- Moved from custom Content-Security-Policy to the more strict jEAP default
+
+## 6.0.3
+
+### Changed
+
+- Documentation updated for the Trust Protocol 1 removal: the domain model no longer shows the TP 1 entities and V1 statement types and now includes BusinessPartner, BusinessPartnerView and DeleteBusinessPartnerTask, the TP 1 MetadataV1 flow diagram is deleted, and the README configuration section matches application.yml
+
+## 6.0.2
+
+### Fixed
+
+- Add ch.admin.bit.jeap:jeap-spring-boot-db-rhos-starter to evict pooled PostgreSQL connections that became
+  read-only after a failover or switchover (SQLSTATE `25006`)
+- upgraded to jeap-spring-boot-parent 42.6.0
+
 ## 6.0.1
 
 ### Changed
@@ -21,13 +41,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Renew the Snyk ignore for SNYK-JAVA-ORGGLASSFISHJAXB-20883142 (CVE-2026-92877, XXE in jaxb-core) to 2027-02-19; 4.0.9 is still the latest release and no fix is published, re-verified on 2026-12-08
+- Renew the Snyk ignore for SNYK-JAVA-ORGGLASSFISHJAXB-20883142 (CVE-2026-92877, XXE in jaxb-core) to 2027-02-19; 4.0.9
+  is still the latest release and no fix is published, re-verified on 2026-12-08
 
 ## 5.7.12
 
 ### Changed
 
-- Upgrade the container base image from bit-base-images-docker-hosted.nexus.bit.admin.ch/bit/eclipse-temurin:25-jre-ubi9-minimal
+- Upgrade the container base image from bit-base-images-docker-hosted.nexus.bit.admin.ch/bit/eclipse-temurin:
+  25-jre-ubi9-minimal
   to bit-base-images-docker-hosted.nexus.bit.admin.ch/bit/eclipse-temurin:25-jre-ubi10-minimal
 
 ## 5.7.11
@@ -35,8 +57,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Upgrade ch.admin.bit.jeap:jeap-spring-boot-parent from 42.2.0 to 42.3.0
-- Remove the stale CVE overrides that no longer apply and re-add the ones still required: the parent
-  (42.3.0), via Spring Boot 4.2.0, still manages commons-codec 1.22.1 (SNYK-JAVA-COMMONSCODEC-22391319) and
+- Remove the stale CVE overrides that no longer apply and re-add the ones still required: the parent (42.3.0), via
+  Spring Boot 4.2.0, still manages commons-codec 1.22.1 (SNYK-JAVA-COMMONSCODEC-22391319) and
   querydsl 7.8 still manages classgraph 5.0.0 (SNYK-JAVA-IOGITHUBCLASSGRAPH-23787340 et al.), so the
   commons-codec 1.23.0 and classgraph 5.0.3 overrides stay
 - Trim the UI CVE overrides in package.json to the seven still required after re-resolving the dependency

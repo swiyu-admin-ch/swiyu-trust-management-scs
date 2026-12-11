@@ -4,7 +4,6 @@ import static ch.admin.bj.swiyu.trust.management.modules.common.persistence.Tran
 import static ch.admin.bj.swiyu.trust.management.modules.registry.infrastructure.persistence.RegistryPersistenceConfig.PACKAGES_TO_SCAN;
 import static ch.admin.bj.swiyu.trust.management.modules.registry.infrastructure.persistence.RegistryPersistenceConfig.REGISTRY_TRANSACTION_MANAGER_FACTORY;
 
-import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,14 +62,14 @@ public class RegistryPersistenceConfig {
 
     @Bean(name = "registryDataSource")
     public DataSource registryDataSource(DataSourceProperties registryDataSourceProperties) {
-        var config = new HikariConfig();
-        config.setJdbcUrl(registryDataSourceProperties.getUrl());
-        config.setUsername(registryDataSourceProperties.getUsername());
-        config.setPassword(registryDataSourceProperties.getPassword());
-        config.setDriverClassName(registryDataSourceProperties.getDriverClassName());
-        config.setSchema(jpaProperties.getProperties().get("hibernate.default_schema"));
-        config.setPoolName("connection-pool-registry-db");
-        return new HikariDataSource(config);
+        var dataSource = new HikariDataSource();
+        dataSource.setJdbcUrl(registryDataSourceProperties.getUrl());
+        dataSource.setUsername(registryDataSourceProperties.getUsername());
+        dataSource.setPassword(registryDataSourceProperties.getPassword());
+        dataSource.setDriverClassName(registryDataSourceProperties.getDriverClassName());
+        dataSource.setSchema(jpaProperties.getProperties().get("hibernate.default_schema"));
+        dataSource.setPoolName("connection-pool-registry-db");
+        return dataSource;
     }
 
     @Bean("registryEntityManagerFactory")

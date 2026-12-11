@@ -42,8 +42,6 @@ spring:
       type: com.zaxxer.hikari.HikariDataSource
       driver-class-name: org.postgresql.Driver
       # url/username/password injected by helm database-binding (secretFormat: springboot)
-    hikari:
-      schema: ${spring.jpa.properties.hibernate.default_schema}
   flyway:
     # migration scripts per datasource are hardcoded in *PersistenceConfig classes
     # extra location provides the BIT-required afterMigrate script for object ownership reassignment
@@ -112,14 +110,6 @@ jeap:
       - /swagger-ui/**
       - /webjars/swagger-ui/**
 
-  web:
-    headers:
-      content-security-policy: "
-        default-src 'self' localhost:* *.admin.ch data:; 
-        script-src 'self' 'unsafe-inline' *.admin.ch; style-src 'self' 'unsafe-inline';
-        frame-src 'self' localhost:* *.admin.ch;
-        frame-ancestors 'self' https://*.admin.ch;
-        "
   monitor:
     prometheus:
       user: "${PROMETHEUS_USER}"
