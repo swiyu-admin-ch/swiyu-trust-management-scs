@@ -2,9 +2,11 @@ package ch.admin.bj.swiyu.trust.management.modules.management.infrastructure.web
 
 import static ch.admin.bj.swiyu.trust.management.modules.common.auth.UserRole.Expressions.HAS_ROLE_EDITOR;
 import static ch.admin.bj.swiyu.trust.management.modules.common.auth.UserRole.Expressions.HAS_ROLE_EDITOR_OR_READER;
+import static ch.admin.bj.swiyu.trust.management.modules.common.security.SecurityContextSupport.getCurrentUserFullName;
 
 import ch.admin.bj.swiyu.trust.management.modules.management.api.BusinessPartnerIdentityDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.BusinessPartnerIdentityFilterDto;
+import ch.admin.bj.swiyu.trust.management.modules.management.api.UntrustIdentifierRequestDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerIdentityService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -66,5 +68,32 @@ public class BusinessPartnerIdentityController {
     @Operation(summary = "Deactivate a business partner identity.")
     public void deactivateBusinessPartnerIdentity(@PathVariable @Valid @NotNull UUID businessPartnerIdentityId) {
         this.businessPartnerIdentityService.deactivate(businessPartnerIdentityId);
+    }
+
+    @PostMapping("/{businessPartnerIdentityId}/untrust-identifier")
+    @PreAuthorize(HAS_ROLE_EDITOR)
+    @Operation(
+        summary = "Remove the trust of one DID of a business partner identity.",
+        description = "Revokes the trust statements of the DID in the Trust Registry and stops issuing them; the DID stays in the Base Registry. With its last trusted DID the business partner identity is deactivated."
+    )
+    public void untrustIdentifier(
+        @PathVariable @Valid @NotNull UUID businessPartnerIdentityId,
+        @RequestBody @Valid UntrustIdentifierRequestDto request
+    ) {
+        this.businessPartnerIdentityService.untrustIdentifier(
+            businessPartnerIdentityId,
+            request.identifier(),
+            getCurrentUserFullName()
+        );
+    }
+
+    @PostMapping("/{businessPartnerIdentityId}/untrust-all-identifiers")
+    @PreAuthorize(HAS_ROLE_EDITOR)
+    @Operation(
+        summary = "Remove the trust of all DIDs of a business partner identity.",
+        description = "Revokes all trust statements of the trusted DIDs in the Trust Registry and deactivates the business partner identity; the DIDs stay in the Base Registry, the protected verification and issuance authorizations stay stored."
+    )
+    public void untrustAllIdentifiers(@PathVariable @Valid @NotNull UUID businessPartnerIdentityId) {
+        this.businessPartnerIdentityService.untrustAllIdentifiers(businessPartnerIdentityId, getCurrentUserFullName());
     }
 }

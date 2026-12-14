@@ -49,6 +49,14 @@ public class DomainEventService {
         if (event.getProtectedVerificationAuthorizationId() != null) {
             return "protectedVerificationAuthorizationId=" + event.getProtectedVerificationAuthorizationId();
         }
+        if (event.getTrustedIdentifier() != null) {
+            return (
+                "trustedIdentifier=" +
+                event.getTrustedIdentifier() +
+                ", businessPartnerId=" +
+                event.getBusinessPartnerId()
+            );
+        }
         return "no reference";
     }
 
@@ -211,12 +219,38 @@ public class DomainEventService {
         );
     }
 
-    public void protectedVerificationAuthorizationAdded(UUID pvaId, String triggeredBy) {
+    @Transactional
+    public void protectedVerificationAuthorizationAdded(UUID pvaId, UUID businessPartnerId, String triggeredBy) {
         saveAndLog(
             DomainEventLog.createProtectedVerificationAuthorizationDomainEventLog(
                 PROTECTED_VERIFICATION_AUTHORIZATION_ADDED,
                 triggeredBy,
-                pvaId
+                pvaId,
+                businessPartnerId
+            )
+        );
+    }
+
+    @Transactional
+    public void protectedVerificationAuthorizationRemoved(UUID pvaId, UUID businessPartnerId, String triggeredBy) {
+        saveAndLog(
+            DomainEventLog.createProtectedVerificationAuthorizationDomainEventLog(
+                PROTECTED_VERIFICATION_AUTHORIZATION_REMOVED,
+                triggeredBy,
+                pvaId,
+                businessPartnerId
+            )
+        );
+    }
+
+    @Transactional
+    public void trustedIdentifierRemoved(UUID businessPartnerId, String trustedIdentifier, String triggeredBy) {
+        saveAndLog(
+            DomainEventLog.createTrustedIdentifierDomainEventLog(
+                TRUSTED_IDENTIFIER_REMOVED,
+                triggeredBy,
+                businessPartnerId,
+                trustedIdentifier
             )
         );
     }

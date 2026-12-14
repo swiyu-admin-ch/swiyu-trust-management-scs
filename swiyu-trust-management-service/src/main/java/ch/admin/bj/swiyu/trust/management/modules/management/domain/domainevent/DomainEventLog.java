@@ -46,6 +46,7 @@ public class DomainEventLog {
     private String partnerNote;
     private String internalNote;
     private UUID protectedVerificationAuthorizationId;
+    private String trustedIdentifier;
 
     public static DomainEventLog createTaskDomainEventLog(DomainEventType eventType, String triggeredBy, UUID taskId) {
         var domainEventLog = new DomainEventLog();
@@ -102,13 +103,15 @@ public class DomainEventLog {
     public static DomainEventLog createProtectedVerificationAuthorizationDomainEventLog(
         DomainEventType eventType,
         String triggeredBy,
-        UUID protectedVerificationAuthorizationId
+        UUID protectedVerificationAuthorizationId,
+        UUID businessPartnerId
     ) {
         var domainEventLog = new DomainEventLog();
         domainEventLog.eventType = eventType;
         domainEventLog.triggeredAt = Instant.now();
         domainEventLog.triggeredBy = triggeredBy;
         domainEventLog.protectedVerificationAuthorizationId = protectedVerificationAuthorizationId;
+        domainEventLog.businessPartnerId = businessPartnerId;
         return domainEventLog;
     }
 
@@ -124,6 +127,21 @@ public class DomainEventLog {
         domainEventLog.triggeredBy = triggeredBy;
         domainEventLog.protectedIssuanceAuthorizationId = protectedIssuanceAuthorizationId;
         domainEventLog.businessPartnerId = businessPartnerId;
+        return domainEventLog;
+    }
+
+    public static DomainEventLog createTrustedIdentifierDomainEventLog(
+        DomainEventType eventType,
+        String triggeredBy,
+        UUID businessPartnerId,
+        String trustedIdentifier
+    ) {
+        var domainEventLog = new DomainEventLog();
+        domainEventLog.eventType = eventType;
+        domainEventLog.triggeredAt = Instant.now();
+        domainEventLog.triggeredBy = triggeredBy;
+        domainEventLog.businessPartnerId = businessPartnerId;
+        domainEventLog.trustedIdentifier = trustedIdentifier;
         return domainEventLog;
     }
 }

@@ -32,6 +32,20 @@ else
     echo " => No certificates found, skipping"
 fi
 
+# Load Vault secrets as env variables (same as jeap-rhos-entrypoint 1.2.0)
+echo "INFO: Load environment from Vault secret files"
+for envfile in /vault/secrets/*.env /vault/secrets-extra/*.env; do
+  [ -f "$envfile" ] || continue
+  echo "INFO: Load $envfile"
+  set -a
+  # shellcheck disable=SC1090
+  if ! . "$envfile"; then
+    echo "ERROR: Failed to load $envfile" >&2
+    exit 1
+  fi
+  set +a
+done
+
 additional_spring_config="classpath:application.yml"
 echo "INFO: Load secrets and config"
 for configfile in /vault/secrets/*.yml; do

@@ -66,6 +66,12 @@ public interface TrustStatementPartnerLinkRepository
         TrustStatementPartnerLinkStatus trustStatementPartnerLinkStatus
     );
 
+    List<TrustStatementPartnerLink> findAllByPartnerIdAndTypeAndStatus(
+        UUID partnerId,
+        TrustStatementPartnerLinkType type,
+        TrustStatementPartnerLinkStatus status
+    );
+
     /**
      * All statements of one business partner, matched by the partner id and by the DIDs of its identity. The second
      * criterion exists because statements created before {@code partner_id} was introduced have no partner reference.

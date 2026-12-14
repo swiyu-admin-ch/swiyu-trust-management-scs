@@ -9,8 +9,10 @@ import ch.admin.bit.jeap.security.test.WithJeapAuthenticationToken;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedIssuanceEntryRepository;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkRepository;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.TrustStatementPartnerLinkStatus;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.ProtectedIssuanceV2Details;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
 import ch.admin.bj.swiyu.trust.management.test.*;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -226,5 +228,12 @@ class ProtectedIssuanceEntryControllerIT {
             TrustStatementPartnerLinkType.TRUST_LIST_STATEMENT_PROTECTED_ISSUANCE_V2
         );
         assertThat(statements.stream().filter(s -> s.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE)).hasSize(1);
+        assertThat(statements)
+            .as("the removed VCT no longer appears in the active Protected Issuance Trust List Statement")
+            .filteredOn(s -> s.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE)
+            .singleElement()
+            .extracting(s -> ((ProtectedIssuanceV2Details) s.getDetails()).getVctValues())
+            .asInstanceOf(InstanceOfAssertFactories.LIST)
+            .doesNotContain("urn:vct:test");
     }
 }

@@ -39,18 +39,21 @@
   <section>
     <div class="ob-flex">
       <div>
-        <small>{{ "nonCompliance.detail.fields.flaggedAt.label" | translate }}</small><br />
+        <small>{{ "nonCompliance.detail.fields.flaggedAt.label" | translate }}</small
+        ><br />
         <span data-cy="flaggedAt">{{ actor().flaggedAsNonCompliantAt | date: "dd.MM.yyyy HH:mm" }}</span>
       </div>
     </div>
     <hr />
     <div class="ob-flex">
       <div>
-        <small>{{ "nonCompliance.detail.fields.did.label" | translate }}</small><br />
+        <small>{{ "nonCompliance.detail.fields.did.label" | translate }}</small
+        ><br />
         <span data-cy="did">{{ actor().did || "-" }}</span>
       </div>
       <div>
-        <small>{{ "nonCompliance.detail.fields.businessPartnerId.label" | translate }}</small><br />
+        <small>{{ "nonCompliance.detail.fields.businessPartnerId.label" | translate }}</small
+        ><br />
         <span data-cy="businessPartnerId">{{ actor().businessPartnerId || "-" }}</span>
       </div>
     </div>
@@ -62,7 +65,8 @@
       <div>
         @for (reason of reasonLanguages(); track reason.key) {
           <div class="sw-padding-sm">
-            <small>{{ reason.labelKey | translate }}</small><br />
+            <small>{{ reason.labelKey | translate }}</small
+            ><br />
             <span [attr.data-cy]="'reason' + reason.key">{{ reason.value || "-" }}</span>
           </div>
         }

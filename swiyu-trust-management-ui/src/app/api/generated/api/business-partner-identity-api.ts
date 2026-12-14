@@ -19,6 +19,8 @@ import {BusinessPartnerIdentity} from '../model/business-partner-identity';
 // @ts-ignore
 // @ts-ignore
 import {PagedModelBusinessPartnerIdentity} from '../model/paged-model-business-partner-identity';
+// @ts-ignore
+import {UntrustIdentifierRequest} from '../model/untrust-identifier-request';
 
 // @ts-ignore
 import {BaseService} from '../api.base.service';
@@ -47,6 +49,15 @@ export interface GetBusinessPartnerIdentitiesRequestParams {
 
 export interface GetBusinessPartnerIdentityRequestParams {
   businessPartnerIdentityId: string;
+}
+
+export interface UntrustAllIdentifiersRequestParams {
+  businessPartnerIdentityId: string;
+}
+
+export interface UntrustIdentifierRequestParams {
+  businessPartnerIdentityId: string;
+  untrustIdentifierRequest: UntrustIdentifierRequest;
 }
 
 @Injectable({
@@ -447,6 +458,194 @@ export class BusinessPartnerIdentityApi extends BaseService {
     const {basePath, withCredentials} = this.configuration;
     return this.httpClient.request<BusinessPartnerIdentity>('get', `${basePath}${localVarPath}`, {
       context: localVarHttpContext,
+      responseType: <any>responseType_,
+      ...(withCredentials ? {withCredentials} : {}),
+      headers: localVarHeaders,
+      observe: observe,
+      ...(localVarTransferCache !== undefined ? {transferCache: localVarTransferCache} : {}),
+      reportProgress: reportProgress
+    });
+  }
+
+  /**
+   * Remove the trust of all DIDs of a business partner identity.
+   * Revokes all trust statements of the trusted DIDs in the Trust Registry and deactivates the business partner identity; the DIDs stay in the Base Registry, the protected verification and issuance authorizations stay stored.
+   * @endpoint post /ui-api/v1/business-partner-identity/{businessPartnerIdentityId}/untrust-all-identifiers
+   * @param requestParameters
+   * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+   * @param reportProgress flag to report request and response progress.
+   * @param options additional options
+   */
+  public untrustAllIdentifiers(
+    requestParameters: UntrustAllIdentifiersRequestParams,
+    observe?: 'body',
+    reportProgress?: boolean,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<any>;
+  public untrustAllIdentifiers(
+    requestParameters: UntrustAllIdentifiersRequestParams,
+    observe?: 'response',
+    reportProgress?: boolean,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<HttpResponse<any>>;
+  public untrustAllIdentifiers(
+    requestParameters: UntrustAllIdentifiersRequestParams,
+    observe?: 'events',
+    reportProgress?: boolean,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<HttpEvent<any>>;
+  public untrustAllIdentifiers(
+    requestParameters: UntrustAllIdentifiersRequestParams,
+    observe: any = 'body',
+    reportProgress: boolean = false,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<any> {
+    const businessPartnerIdentityId = requestParameters?.businessPartnerIdentityId;
+    if (businessPartnerIdentityId === null || businessPartnerIdentityId === undefined) {
+      throw new Error(
+        'Required parameter businessPartnerIdentityId was null or undefined when calling untrustAllIdentifiers.'
+      );
+    }
+
+    let localVarHeaders = this.defaultHeaders;
+
+    // authentication (OIDC) required
+    localVarHeaders = this.configuration.addCredentialToHeaders('OIDC', 'Authorization', localVarHeaders, 'Bearer ');
+
+    // authentication (bearer-jwt) required
+    localVarHeaders = this.configuration.addCredentialToHeaders(
+      'bearer-jwt',
+      'Authorization',
+      localVarHeaders,
+      'Bearer '
+    );
+
+    const localVarHttpHeaderAcceptSelected: string | undefined =
+      options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept(['application/json']);
+    if (localVarHttpHeaderAcceptSelected !== undefined) {
+      localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+    }
+
+    const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+    const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+    let responseType_: 'text' | 'json' | 'blob' = 'json';
+    if (localVarHttpHeaderAcceptSelected) {
+      if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+        responseType_ = 'text';
+      } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+        responseType_ = 'json';
+      } else {
+        responseType_ = 'blob';
+      }
+    }
+
+    let localVarPath = `/ui-api/v1/business-partner-identity/${this.configuration.encodeParam({name: 'businessPartnerIdentityId', value: businessPartnerIdentityId, in: 'path', style: 'simple', explode: false, dataType: 'string', dataFormat: 'uuid'})}/untrust-all-identifiers`;
+    const {basePath, withCredentials} = this.configuration;
+    return this.httpClient.request<any>('post', `${basePath}${localVarPath}`, {
+      context: localVarHttpContext,
+      responseType: <any>responseType_,
+      ...(withCredentials ? {withCredentials} : {}),
+      headers: localVarHeaders,
+      observe: observe,
+      ...(localVarTransferCache !== undefined ? {transferCache: localVarTransferCache} : {}),
+      reportProgress: reportProgress
+    });
+  }
+
+  /**
+   * Remove the trust of one DID of a business partner identity.
+   * Revokes the trust statements of the DID in the Trust Registry and stops issuing them; the DID stays in the Base Registry. With its last trusted DID the business partner identity is deactivated.
+   * @endpoint post /ui-api/v1/business-partner-identity/{businessPartnerIdentityId}/untrust-identifier
+   * @param requestParameters
+   * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+   * @param reportProgress flag to report request and response progress.
+   * @param options additional options
+   */
+  public untrustIdentifier(
+    requestParameters: UntrustIdentifierRequestParams,
+    observe?: 'body',
+    reportProgress?: boolean,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<any>;
+  public untrustIdentifier(
+    requestParameters: UntrustIdentifierRequestParams,
+    observe?: 'response',
+    reportProgress?: boolean,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<HttpResponse<any>>;
+  public untrustIdentifier(
+    requestParameters: UntrustIdentifierRequestParams,
+    observe?: 'events',
+    reportProgress?: boolean,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<HttpEvent<any>>;
+  public untrustIdentifier(
+    requestParameters: UntrustIdentifierRequestParams,
+    observe: any = 'body',
+    reportProgress: boolean = false,
+    options?: {httpHeaderAccept?: 'application/json'; context?: HttpContext; transferCache?: boolean}
+  ): Observable<any> {
+    const businessPartnerIdentityId = requestParameters?.businessPartnerIdentityId;
+    if (businessPartnerIdentityId === null || businessPartnerIdentityId === undefined) {
+      throw new Error(
+        'Required parameter businessPartnerIdentityId was null or undefined when calling untrustIdentifier.'
+      );
+    }
+    const untrustIdentifierRequest = requestParameters?.untrustIdentifierRequest;
+    if (untrustIdentifierRequest === null || untrustIdentifierRequest === undefined) {
+      throw new Error(
+        'Required parameter untrustIdentifierRequest was null or undefined when calling untrustIdentifier.'
+      );
+    }
+
+    let localVarHeaders = this.defaultHeaders;
+
+    // authentication (OIDC) required
+    localVarHeaders = this.configuration.addCredentialToHeaders('OIDC', 'Authorization', localVarHeaders, 'Bearer ');
+
+    // authentication (bearer-jwt) required
+    localVarHeaders = this.configuration.addCredentialToHeaders(
+      'bearer-jwt',
+      'Authorization',
+      localVarHeaders,
+      'Bearer '
+    );
+
+    const localVarHttpHeaderAcceptSelected: string | undefined =
+      options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept(['application/json']);
+    if (localVarHttpHeaderAcceptSelected !== undefined) {
+      localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+    }
+
+    const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+    const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+    // to determine the Content-Type header
+    const consumes: string[] = ['application/json'];
+    const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+    if (httpContentTypeSelected !== undefined) {
+      localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+    }
+
+    let responseType_: 'text' | 'json' | 'blob' = 'json';
+    if (localVarHttpHeaderAcceptSelected) {
+      if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+        responseType_ = 'text';
+      } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+        responseType_ = 'json';
+      } else {
+        responseType_ = 'blob';
+      }
+    }
+
+    let localVarPath = `/ui-api/v1/business-partner-identity/${this.configuration.encodeParam({name: 'businessPartnerIdentityId', value: businessPartnerIdentityId, in: 'path', style: 'simple', explode: false, dataType: 'string', dataFormat: 'uuid'})}/untrust-identifier`;
+    const {basePath, withCredentials} = this.configuration;
+    return this.httpClient.request<any>('post', `${basePath}${localVarPath}`, {
+      context: localVarHttpContext,
+      body: untrustIdentifierRequest,
       responseType: <any>responseType_,
       ...(withCredentials ? {withCredentials} : {}),
       headers: localVarHeaders,

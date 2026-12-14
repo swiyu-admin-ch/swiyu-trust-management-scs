@@ -227,6 +227,7 @@ package "Management" #E8F5E9 {
     + UUID protectedVerificationAuthorizationId
     + String partnerNote
     + String internalNote
+    + String trustedIdentifier
     -- embedded --
     + AuditMetadata auditMetadata
   }
@@ -256,6 +257,10 @@ package "Management" #E8F5E9 {
     PROTECTED_VERIFICATION_AUTHORIZATION_REMOVED
     PROTECTED_ISSUANCE_AUTHORIZATION_ADDED
     PROTECTED_ISSUANCE_AUTHORIZATION_REMOVED
+    BUSINESS_PARTNER_DELETE_REQUESTED
+    BUSINESS_PARTNER_DELETE_ACCEPTED
+    BUSINESS_PARTNER_DELETE_REJECTED
+    TRUSTED_IDENTIFIER_REMOVED
   }
 
   enum StatementType {

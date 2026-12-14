@@ -3,6 +3,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.service;
 import static ch.admin.bj.swiyu.trust.management.modules.common.date.DateTimeHelper.today;
 import static ch.admin.bj.swiyu.trust.management.modules.common.persistence.TransactionManagerNames.MANAGEMENT_TRANSACTION_MANAGER;
 import static ch.admin.bj.swiyu.trust.management.modules.common.security.SecurityContextSupport.getCurrentUserFullName;
+import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerIdentityMapper.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.ProtectedVerificationAuthorizationMapper.mapPageableWithValidSortProperties;
 
@@ -14,6 +15,8 @@ import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFo
 import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.config.statements.DefaultStatementProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.ProtectedVerificationAuthorizationV2Details;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.event.TiBusinessPartnerIdentityActivatedEventBuilder;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.event.TiBusinessPartnerIdentityDeactivatedEventBuilder;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.event.TiBusinessPartnerIdentityUpdatedEventBuilder;
@@ -39,6 +42,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class BusinessPartnerIdentityService {
+
+    /**
+     * The statement types {@link #issueTrustStatements} issues for every trusted DID.
+     */
+    private static final List<TrustStatementPartnerLinkType> TYPES_ISSUED_FOR_TRUSTED_IDENTIFIER = List.of(
+        TRUST_STATEMENT_IDENTITY_V2,
+        TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2,
+        TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2
+    );
 
     private final BusinessPartnerIdentityDomainService businessPartnerIdentityDomainService;
     private final BusinessPartnerIdentityRepository businessPartnerIdentityRepository;
@@ -97,6 +109,91 @@ public class BusinessPartnerIdentityService {
 
         var event = TiBusinessPartnerIdentityDeactivatedEventBuilder.create().businessPartnerIdentity(bpi).build();
         outboxEventPublisher.publishBusinessPartnerIdentityDeactivatedEvent(event);
+    }
+
+    /**
+     * Removes the trust of one DID of a business partner: its identity, protected verification and protected issuance
+     * trust statements are revoked right away, and the DID is no longer issued since it is no longer a trusted
+     * identifier. Nothing prevents it from becoming trusted again: an approved trust onboarding or add-DID submission
+     * that contains it adds it back. The DID stays in the Base Registry. With its last trusted DID the identity is
+     * deactivated.
+     *
+     * @throws ResourceNotFoundException if no identity exists for the partner
+     * @throws IllegalArgumentException  if the DID is not a trusted identifier of the partner
+     */
+    @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
+    public void untrustIdentifier(UUID businessPartnerId, String identifier, String triggeredBy) {
+        var bpi = businessPartnerIdentityRepository
+            .findById(businessPartnerId)
+            .orElseThrow(businessPartnerIdentityNotFound(businessPartnerId));
+
+        var deactivated = bpi.untrustIdentifier(identifier);
+        // flushed first: a concurrent change fails on the version check before the registry is touched
+        var saved = businessPartnerIdentityRepository.saveAndFlush(bpi);
+        revokeTrustStatementsOfIdentifier(saved.getId(), identifier, triggeredBy);
+        publishUntrustEvents(saved, deactivated);
+    }
+
+    /**
+     * Removes the trust of all DIDs of a business partner, see {@link #untrustIdentifier}. Afterward the identity is
+     * deactivated; its protected verification and protected issuance authorizations stay stored.
+     *
+     * @throws ResourceNotFoundException if no identity exists for the partner
+     * @throws IllegalArgumentException  if the partner has no trusted DID
+     */
+    @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
+    public void untrustAllIdentifiers(UUID businessPartnerId, String triggeredBy) {
+        var bpi = businessPartnerIdentityRepository
+            .findById(businessPartnerId)
+            .orElseThrow(businessPartnerIdentityNotFound(businessPartnerId));
+
+        // without trusted DIDs the identity is deactivated: deactivated by this call only if it was active before
+        var deactivated = bpi.isActive();
+        var untrusted = bpi.untrustAllIdentifiers();
+        // flushed first: a concurrent change fails on the version check before the registry is touched
+        var saved = businessPartnerIdentityRepository.saveAndFlush(bpi);
+        for (var identifier : untrusted) {
+            revokeTrustStatementsOfIdentifier(saved.getId(), identifier, triggeredBy);
+        }
+        publishUntrustEvents(saved, deactivated);
+    }
+
+    /**
+     * Revokes the active statements issued for a DID of the partner and writes the history entry. Statements created
+     * before {@code partner_id} was introduced have no partner reference, so those of the DID are revoked as well.
+     */
+    private void revokeTrustStatementsOfIdentifier(UUID businessPartnerId, String identifier, String triggeredBy) {
+        var activeLinks = partnerLinkRepository.findAllBySubjectAndTypeInAndStatus(
+            identifier,
+            TYPES_ISSUED_FOR_TRUSTED_IDENTIFIER,
+            TrustStatementPartnerLinkStatus.ACTIVE
+        );
+        for (var link : activeLinks) {
+            if (link.getPartnerId() == null || link.getPartnerId().equals(businessPartnerId)) {
+                trustStatementService.deactivateTrustStatement(
+                    link.getId(),
+                    new DeactivationRequestDto("Trusted identifier removed")
+                );
+            }
+        }
+        domainEventService.trustedIdentifierRemoved(businessPartnerId, identifier, triggeredBy);
+    }
+
+    /**
+     * The updated event carries the remaining trusted DIDs (and the status) to the core business service; it never
+     * revokes anything, which is why the statements are revoked synchronously before. When the identity loses its
+     * trust status with its last DID the deactivated event follows, like for any other loss of the trust status; an
+     * identity that was already deactivated gets no second one.
+     */
+    private void publishUntrustEvents(BusinessPartnerIdentity bpi, boolean deactivated) {
+        outboxEventPublisher.publishBusinessPartnerIdentityUpdatedEvent(
+            TiBusinessPartnerIdentityUpdatedEventBuilder.create().businessPartnerIdentity(bpi).build()
+        );
+        if (deactivated) {
+            outboxEventPublisher.publishBusinessPartnerIdentityDeactivatedEvent(
+                TiBusinessPartnerIdentityDeactivatedEventBuilder.create().businessPartnerIdentity(bpi).build()
+            );
+        }
     }
 
     /**
@@ -382,7 +479,11 @@ public class BusinessPartnerIdentityService {
             new ProtectedVerificationAuthorization(UUID.randomUUID(), bpi.getId(), field)
         );
 
-        this.domainEventService.protectedVerificationAuthorizationAdded(pva.getId(), getCurrentUserFullName());
+        this.domainEventService.protectedVerificationAuthorizationAdded(
+            pva.getId(),
+            bpi.getId(),
+            getCurrentUserFullName()
+        );
 
         outboxEventPublisher.publishBusinessPartnerIdentityUpdatedEvent(
             TiBusinessPartnerIdentityUpdatedEventBuilder.create().businessPartnerIdentity(bpi).build()
@@ -399,7 +500,34 @@ public class BusinessPartnerIdentityService {
             .orElseThrow(protectedVerificationAuthorizationNotFound(protectedVerificationAuthorizationId));
         var bpi = getBusinessPartnerIdentity(pva.getBusinessPartnerIdentityId());
 
+        // The updated event below only issues, so the statements of the removed authorization are revoked here.
+        // They carry no reference to the authorization: they are found by partner, type and authorized field.
+        var authorizedField = toAuthorizableField(pva.getProtectedVerificationField());
+        partnerLinkRepository
+            .findAllByPartnerIdAndTypeAndStatus(
+                bpi.getId(),
+                TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2,
+                TrustStatementPartnerLinkStatus.ACTIVE
+            )
+            .stream()
+            .filter(
+                link ->
+                    link.getDetails() instanceof ProtectedVerificationAuthorizationV2Details details &&
+                    details.getAuthorizedFields().contains(authorizedField)
+            )
+            .forEach(link ->
+                trustStatementService.deactivateTrustStatement(
+                    link.getId(),
+                    new DeactivationRequestDto("ProtectedVerificationAuthorization removed")
+                )
+            );
+
         protectedVerificationAuthorizationRepository.delete(pva);
+        domainEventService.protectedVerificationAuthorizationRemoved(
+            pva.getId(),
+            bpi.getId(),
+            getCurrentUserFullName()
+        );
 
         outboxEventPublisher.publishBusinessPartnerIdentityUpdatedEvent(
             TiBusinessPartnerIdentityUpdatedEventBuilder.create().businessPartnerIdentity(bpi).build()
@@ -412,6 +540,14 @@ public class BusinessPartnerIdentityService {
             .findByTrustedIdentifier(identifier)
             .orElseThrow(businessPartnerIdentityNotFound());
         return toBusinessPartnerIdentityDto(businessPartnerIdentity);
+    }
+
+    private static ProtectedVerificationAuthorizationV2Details.AuthorizableField toAuthorizableField(
+        ProtectedVerificationField field
+    ) {
+        return switch (field) {
+            case AHV_NUMBER -> ProtectedVerificationAuthorizationV2Details.AuthorizableField.AHV_NUMBER;
+        };
     }
 
     private void issueAllIdTSForTrustedIdentifiers(BusinessPartnerIdentity bpi) {

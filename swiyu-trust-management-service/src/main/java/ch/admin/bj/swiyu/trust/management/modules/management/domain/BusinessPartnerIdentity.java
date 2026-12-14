@@ -109,6 +109,49 @@ public class BusinessPartnerIdentity {
         status = BusinessPartnerIdentityStatus.DEACTIVATED;
     }
 
+    /**
+     * Removes one DID from the trusted identifiers, so that no trust statement is issued for it any more. The identity
+     * loses its trust status ({@link BusinessPartnerIdentityStatus#DEACTIVATED}) with its last trusted DID; its
+     * validity is kept.
+     *
+     * @return {@code true} if this call deactivated the identity, i.e. it was active and the DID was its last trusted
+     *     one; {@code false} if trusted DIDs are left or the identity was not active before
+     * @throws IllegalArgumentException if the DID is not a trusted identifier of this identity
+     */
+    public boolean untrustIdentifier(String identifier) {
+        var wasActive = isActive();
+        if (!trustedIdentifier.remove(identifier)) {
+            throw new IllegalArgumentException(
+                "Validation failed: '%s' is not a trusted identifier of business partner identity '%s'.".formatted(
+                    identifier,
+                    id
+                )
+            );
+        }
+        if (trustedIdentifier.isEmpty()) {
+            deactivate();
+        }
+        return wasActive && !isActive();
+    }
+
+    /**
+     * Removes all trusted identifiers, see {@link #untrustIdentifier}; the identity is deactivated.
+     *
+     * @return the DIDs that were trusted before
+     * @throws IllegalArgumentException if the identity has no trusted identifier
+     */
+    public Set<String> untrustAllIdentifiers() {
+        if (trustedIdentifier.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Validation failed: business partner identity '%s' has no trusted identifier.".formatted(id)
+            );
+        }
+        var untrusted = Set.copyOf(trustedIdentifier);
+        trustedIdentifier.clear();
+        deactivate();
+        return untrusted;
+    }
+
     public void updateLastIssuance() {
         lastIssuanceAt = Instant.now();
     }

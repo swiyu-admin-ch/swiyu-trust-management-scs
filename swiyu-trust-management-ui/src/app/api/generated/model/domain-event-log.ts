@@ -15,5 +15,9 @@ export interface DomainEventLog {
   eventType?: DomainEventType;
   partnerNote?: string;
   internalNote?: string;
+  /**
+   * The DID whose trust was removed, only set for TRUSTED_IDENTIFIER_REMOVED
+   */
+  trustedIdentifier?: string;
 }
 export namespace DomainEventLog {}

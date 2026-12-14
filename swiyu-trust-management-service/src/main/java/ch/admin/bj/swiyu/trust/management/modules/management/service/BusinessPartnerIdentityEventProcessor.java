@@ -57,10 +57,10 @@ public class BusinessPartnerIdentityEventProcessor {
         try {
             businessPartnerIdentityService.issueTrustStatements(businessPartnerId);
         } catch (BusinessPartnerIdentityNotActiveException e) {
-            log.warn(
-                "Received TiBusinessPartnerIdentityUpdatedEvent for business partner {} with a bad request.",
-                businessPartnerId,
-                e
+            // expected, e.g. after the last trusted DID was removed: a deactivated identity gets nothing issued
+            log.info(
+                "Issued no trust statements for business partner {} on its updated event: the identity is not active",
+                businessPartnerId
             );
         }
     }

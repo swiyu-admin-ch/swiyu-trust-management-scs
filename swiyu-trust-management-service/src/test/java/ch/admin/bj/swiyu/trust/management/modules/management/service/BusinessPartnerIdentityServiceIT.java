@@ -1,8 +1,11 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventType.PROTECTED_VERIFICATION_AUTHORIZATION_ADDED;
+import static ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventType.PROTECTED_VERIFICATION_AUTHORIZATION_REMOVED;
+import static ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventType.TRUSTED_IDENTIFIER_REMOVED;
 import static java.time.Duration.ofSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.within;
 import static org.mockito.Mockito.*;
 
@@ -12,6 +15,7 @@ import ch.admin.bj.swiyu.messagetype.ti.TiBusinessPartnerIdentityUpdatedEvent;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.IdentifierApi;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
+import ch.admin.bj.swiyu.trust.management.modules.common.exception.ResourceNotFoundException;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.AuthorizableFieldDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.BusinessPartnerIdentityFilterDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.ProtectedVerificationAuthorizationRequestDto;
@@ -21,6 +25,7 @@ import ch.admin.bj.swiyu.trust.management.modules.management.config.issuer.Issue
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.corebusiness.IssuerTrustRootProperties;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.domainevent.DomainEventLog;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.publisher.OutboxEventPublisher;
 import ch.admin.bj.swiyu.trust.management.modules.registry.domain.Statement;
 import ch.admin.bj.swiyu.trust.management.modules.registry.service.JsonJwtDeserializer;
@@ -44,6 +49,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @ActiveProfiles("test")
@@ -81,6 +87,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
     }
 )
 class BusinessPartnerIdentityServiceIT {
+
+    private static final String DID_A = "did:tdw:untrust-test:a";
+    private static final String DID_B = "did:tdw:untrust-test:b";
 
     @MockitoBean
     IdentifierApi identifierApi;
@@ -126,6 +135,8 @@ class BusinessPartnerIdentityServiceIT {
     void setUp() {
         asyncTestConfig.waitForAsyncOperationsFinished();
         reset(outboxEventPublisher, auditPublisher);
+        repos.protectedIssuanceAuthorization.deleteAllInBatch();
+        repos.protectedIssuanceEntry.deleteAllInBatch();
         repos.businessPartnerIdentity.deleteAllInBatch();
         repos.protectedVerification.deleteAllInBatch();
         repos.trustStatementPartnerLink.deleteAllInBatch();
@@ -358,6 +369,7 @@ class BusinessPartnerIdentityServiceIT {
         var events = repos.domainEventLog.findAll();
         assertThat(events).hasSize(1);
         assertThat(events.getFirst().getEventType()).isEqualTo(PROTECTED_VERIFICATION_AUTHORIZATION_ADDED);
+        assertThat(events.getFirst().getBusinessPartnerId()).isEqualTo(bpi.getId());
         // BPI update event emitted
         var captor = ArgumentCaptor.forClass(TiBusinessPartnerIdentityUpdatedEvent.class);
         verify(outboxEventPublisher).publishBusinessPartnerIdentityUpdatedEvent(captor.capture());
@@ -563,5 +575,289 @@ class BusinessPartnerIdentityServiceIT {
         businessPartnerIdentityService.hardDeleteByPartnerId(partnerId);
 
         verify(auditPublisher, times(1)).businessPartnerIdentityDeleted(anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void untrustIdentifier_oneOfTwoDids_revokesOnlyItsStatementsAndKeepsTheIdentityActive() {
+        // given a trusted partner with two DIDs, a PVA and a PIA, all of them really issued
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+
+        // when the trust of one DID is removed
+        businessPartnerIdentityService.untrustIdentifier(bpi.getId(), DID_A, "Tergum Ops");
+
+        // then all statements of that DID are revoked, those of the other DID are untouched
+        assertThat(linksOfSubject(DID_A))
+            .extracting(TrustStatementPartnerLink::getType)
+            .containsExactlyInAnyOrder(
+                TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2,
+                TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2,
+                TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_ISSUANCE_AUTHORIZATION_V2
+            );
+        assertThat(linksOfSubject(DID_A)).allMatch(
+            link -> link.getStatus() == TrustStatementPartnerLinkStatus.INACTIVE
+        );
+        assertThat(linksOfSubject(DID_B))
+            .hasSize(3)
+            .allMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+
+        // and the identity stays active without the DID, which is therefore no longer issued
+        var persisted = repos.businessPartnerIdentity.findById(bpi.getId()).orElseThrow();
+        assertThat(persisted.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.ACTIVE);
+        assertThat(persisted.getTrustedIdentifier()).containsExactly(DID_B);
+        businessPartnerIdentityService.issueTrustStatements(bpi.getId());
+        assertThat(linksOfSubject(DID_A)).noneMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+
+        // and the core business service learns about the remaining DID, without a deactivation
+        var captor = ArgumentCaptor.forClass(TiBusinessPartnerIdentityUpdatedEvent.class);
+        verify(outboxEventPublisher).publishBusinessPartnerIdentityUpdatedEvent(captor.capture());
+        assertThat(captor.getValue().getPayload().getTrustedIdentifier()).containsExactly(DID_B);
+        assertThat(captor.getValue().getPayload().getVersion()).isEqualTo(persisted.getVersion());
+        verify(outboxEventPublisher, never()).publishBusinessPartnerIdentityDeactivatedEvent(any());
+
+        // and the removal is in the history
+        assertThat(repos.domainEventLog.findAll())
+            .filteredOn(event -> event.getEventType() == TRUSTED_IDENTIFIER_REMOVED)
+            .singleElement()
+            .satisfies(event -> {
+                assertThat(event.getBusinessPartnerId()).isEqualTo(bpi.getId());
+                assertThat(event.getTrustedIdentifier()).isEqualTo(DID_A);
+                assertThat(event.getTriggeredBy()).isEqualTo("Tergum Ops");
+            });
+    }
+
+    @Test
+    void untrustIdentifier_lastDid_deactivatesTheIdentity() {
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+        businessPartnerIdentityService.untrustIdentifier(bpi.getId(), DID_A, "Tergum Ops");
+        reset(outboxEventPublisher);
+
+        businessPartnerIdentityService.untrustIdentifier(bpi.getId(), DID_B, "Tergum Ops");
+
+        var persisted = repos.businessPartnerIdentity.findById(bpi.getId()).orElseThrow();
+        assertThat(persisted.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.DEACTIVATED);
+        assertThat(persisted.getTrustedIdentifier()).isEmpty();
+        assertThat(linksOf(bpi.getId())).noneMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        verifyUntrustedAllEventsArePublished(bpi.getId());
+    }
+
+    @Test
+    void untrustAllIdentifiers_revokesAllStatementsDeactivatesAndKeepsTheAuthorizations() {
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+
+        businessPartnerIdentityService.untrustAllIdentifiers(bpi.getId(), "Tergum Ops");
+
+        var persisted = repos.businessPartnerIdentity.findById(bpi.getId()).orElseThrow();
+        assertThat(persisted.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.DEACTIVATED);
+        assertThat(persisted.getTrustedIdentifier()).isEmpty();
+        assertThat(linksOf(bpi.getId()))
+            .hasSize(6)
+            .noneMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        assertThat(repos.protectedVerification.findAllByBusinessPartnerIdentityId(bpi.getId())).hasSize(1);
+        assertThat(repos.protectedIssuanceAuthorization.findAllByBusinessPartnerIdentityId(bpi.getId())).hasSize(1);
+        assertThat(repos.domainEventLog.findAll())
+            .filteredOn(event -> event.getEventType() == TRUSTED_IDENTIFIER_REMOVED)
+            .extracting(DomainEventLog::getTrustedIdentifier)
+            .containsExactlyInAnyOrder(DID_A, DID_B);
+        verifyUntrustedAllEventsArePublished(bpi.getId());
+    }
+
+    @Test
+    void untrustIdentifier_didNotTrusted_isRefusedAndChangesNothing() {
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+
+        assertThatThrownBy(() -> businessPartnerIdentityService.untrustIdentifier(bpi.getId(), "did:unknown", "Ops"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("did:unknown");
+
+        assertThat(repos.businessPartnerIdentity.findById(bpi.getId()).orElseThrow().getTrustedIdentifier()).hasSize(2);
+        assertThat(linksOf(bpi.getId())).allMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        verify(outboxEventPublisher, never()).publishBusinessPartnerIdentityUpdatedEvent(any());
+    }
+
+    @Test
+    void untrustIdentifier_unknownPartner_isRefused() {
+        var unknownPartnerId = UUID.randomUUID();
+
+        assertThatThrownBy(() ->
+            businessPartnerIdentityService.untrustIdentifier(unknownPartnerId, DID_A, "Ops")
+        ).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() ->
+            businessPartnerIdentityService.untrustAllIdentifiers(unknownPartnerId, "Ops")
+        ).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void untrustAllIdentifiers_noTrustedDid_isRefused() {
+        var bpi = repos.businessPartnerIdentity.save(identity(UUID.randomUUID()));
+        repos.commit();
+
+        assertThatThrownBy(() -> businessPartnerIdentityService.untrustAllIdentifiers(bpi.getId(), "Ops")).isInstanceOf(
+            IllegalArgumentException.class
+        );
+        verifyNoInteractions(outboxEventPublisher);
+    }
+
+    @Test
+    void removeProtectedVerificationAuthorization_revokesThePvaStatementsOfAllDidsAndWritesHistory() {
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+        var pva = repos.protectedVerification.findAllByBusinessPartnerIdentityId(bpi.getId()).getFirst();
+
+        businessPartnerIdentityService.removeProtectedVerificationAuthorization(pva.getId());
+
+        assertThat(linksOf(bpi.getId()))
+            .filteredOn(
+                link ->
+                    link.getType() ==
+                    TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2
+            )
+            .hasSize(2)
+            .allMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.INACTIVE);
+        assertThat(linksOf(bpi.getId()))
+            .as("the identity and protected issuance statements stay valid")
+            .filteredOn(
+                link ->
+                    link.getType() !=
+                    TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2
+            )
+            .hasSize(4)
+            .allMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        assertThat(repos.domainEventLog.findAll())
+            .filteredOn(event -> event.getEventType() == PROTECTED_VERIFICATION_AUTHORIZATION_REMOVED)
+            .singleElement()
+            .satisfies(event -> {
+                assertThat(event.getProtectedVerificationAuthorizationId()).isEqualTo(pva.getId());
+                assertThat(event.getBusinessPartnerId()).isEqualTo(bpi.getId());
+            });
+    }
+
+    @Test
+    void untrustIdentifier_revokesLegacyStatementsWithoutPartnerButNotThoseOfAnotherPartner() {
+        // given the PVA statement of DID_A predates partner_id, and its identity statement belongs to another
+        // partner that uses the same DID
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+        var legacyLink = linkOfSubjectAndType(
+            DID_A,
+            TrustStatementPartnerLinkType.TRUST_STATEMENT_PROTECTED_VERIFICATION_AUTHORIZATION_V2
+        );
+        ReflectionTestUtils.setField(legacyLink, "partnerId", null);
+        repos.trustStatementPartnerLink.saveAndFlush(legacyLink);
+        var otherPartnerLink = linkOfSubjectAndType(DID_A, TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2);
+        ReflectionTestUtils.setField(otherPartnerLink, "partnerId", UUID.randomUUID());
+        repos.trustStatementPartnerLink.saveAndFlush(otherPartnerLink);
+
+        // when
+        businessPartnerIdentityService.untrustIdentifier(bpi.getId(), DID_A, "Tergum Ops");
+
+        // then the legacy statement is revoked, the statement of the other partner stays active
+        assertThat(repos.trustStatementPartnerLink.findById(legacyLink.getId()).orElseThrow().getStatus()).isEqualTo(
+            TrustStatementPartnerLinkStatus.INACTIVE
+        );
+        assertThat(
+            repos.trustStatementPartnerLink.findById(otherPartnerLink.getId()).orElseThrow().getStatus()
+        ).isEqualTo(TrustStatementPartnerLinkStatus.ACTIVE);
+    }
+
+    @Test
+    void untrustIdentifier_lastDidOfAnAlreadyDeactivatedIdentity_publishesNoSecondDeactivation() {
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+        businessPartnerIdentityService.deactivate(bpi.getId());
+        reset(outboxEventPublisher);
+
+        businessPartnerIdentityService.untrustIdentifier(bpi.getId(), DID_A, "Tergum Ops");
+        businessPartnerIdentityService.untrustIdentifier(bpi.getId(), DID_B, "Tergum Ops");
+
+        var persisted = repos.businessPartnerIdentity.findById(bpi.getId()).orElseThrow();
+        assertThat(persisted.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.DEACTIVATED);
+        assertThat(persisted.getTrustedIdentifier()).isEmpty();
+        assertThat(linksOf(bpi.getId())).noneMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        verify(outboxEventPublisher, times(2)).publishBusinessPartnerIdentityUpdatedEvent(any());
+        verify(outboxEventPublisher, never()).publishBusinessPartnerIdentityDeactivatedEvent(any());
+    }
+
+    @Test
+    void untrustAllIdentifiers_alreadyDeactivatedIdentity_publishesNoSecondDeactivation() {
+        var bpi = givenIssuedPartnerWithTwoDidsAndAuthorizations();
+        businessPartnerIdentityService.deactivate(bpi.getId());
+        reset(outboxEventPublisher);
+
+        businessPartnerIdentityService.untrustAllIdentifiers(bpi.getId(), "Tergum Ops");
+
+        assertThat(repos.businessPartnerIdentity.findById(bpi.getId()).orElseThrow().getTrustedIdentifier()).isEmpty();
+        assertThat(linksOf(bpi.getId())).noneMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        verify(outboxEventPublisher).publishBusinessPartnerIdentityUpdatedEvent(any());
+        verify(outboxEventPublisher, never()).publishBusinessPartnerIdentityDeactivatedEvent(any());
+    }
+
+    /**
+     * A trusted partner with two DIDs, a protected verification and a protected issuance authorization, whose
+     * statements (identity, PVA and PIA - three per DID) are really issued.
+     */
+    private BusinessPartnerIdentity givenIssuedPartnerWithTwoDidsAndAuthorizations() {
+        var bpi = repos.businessPartnerIdentity.save(
+            new BusinessPartnerIdentity(
+                UUID.randomUUID(),
+                BusinessPartnerIdentityTestData.BUSINESS_PARTNER_NAME,
+                Instant.now(),
+                "CHE-123-456-789",
+                false,
+                "de-CH",
+                BusinessPartnerIdentityStatus.ACTIVE,
+                false,
+                Instant.now().plus(Period.ofDays(365 * 3)),
+                null,
+                Set.of(DID_A, DID_B)
+            )
+        );
+        repos.protectedVerification.save(
+            new ProtectedVerificationAuthorization(
+                UUID.randomUUID(),
+                bpi.getId(),
+                ProtectedVerificationField.AHV_NUMBER
+            )
+        );
+        var entry = repos.protectedIssuanceEntry.save(
+            new ProtectedIssuanceEntry(
+                UUID.randomUUID(),
+                "urn:vct:untrust-test",
+                Instant.now(),
+                BusinessPartnerIdentityTestData.BUSINESS_PARTNER_NAME
+            )
+        );
+        repos.protectedIssuanceAuthorization.save(
+            new ProtectedIssuanceAuthorization(UUID.randomUUID(), bpi.getId(), entry.getId(), null)
+        );
+        repos.commit();
+
+        businessPartnerIdentityService.issueTrustStatements(bpi.getId());
+        assertThat(linksOf(bpi.getId()))
+            .hasSize(6)
+            .allMatch(link -> link.getStatus() == TrustStatementPartnerLinkStatus.ACTIVE);
+        return bpi;
+    }
+
+    private TrustStatementPartnerLink linkOfSubjectAndType(String subject, TrustStatementPartnerLinkType type) {
+        return linksOfSubject(subject)
+            .stream()
+            .filter(link -> link.getType() == type)
+            .findFirst()
+            .orElseThrow();
+    }
+
+    private List<TrustStatementPartnerLink> linksOfSubject(String subject) {
+        return repos.trustStatementPartnerLink
+            .findAll()
+            .stream()
+            .filter(link -> subject.equals(link.getSubject()))
+            .toList();
+    }
+
+    private void verifyUntrustedAllEventsArePublished(UUID partnerId) {
+        var updated = ArgumentCaptor.forClass(TiBusinessPartnerIdentityUpdatedEvent.class);
+        verify(outboxEventPublisher).publishBusinessPartnerIdentityUpdatedEvent(updated.capture());
+        assertThat(updated.getValue().getPayload().getTrustedIdentifier()).isEmpty();
+        assertThat(updated.getValue().getPayload().getStatus().name()).isEqualTo("DEACTIVATED");
+        var deactivated = ArgumentCaptor.forClass(TiBusinessPartnerIdentityDeactivatedEvent.class);
+        verify(outboxEventPublisher).publishBusinessPartnerIdentityDeactivatedEvent(deactivated.capture());
+        assertThat(deactivated.getValue().getPayload().getBusinessPartnerIdentityId()).isEqualTo(partnerId);
     }
 }

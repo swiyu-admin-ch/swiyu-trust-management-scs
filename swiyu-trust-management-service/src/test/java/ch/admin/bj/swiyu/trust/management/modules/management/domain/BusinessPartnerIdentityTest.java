@@ -2,6 +2,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.domain;
 
 import static ch.admin.bj.swiyu.trust.management.test.BusinessPartnerIdentityTestData.businessPartnerIdentityExpiringIn30Days;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
 import java.util.Set;
@@ -56,5 +57,93 @@ class BusinessPartnerIdentityTest {
 
         // Then
         assertThat(bpi.getTrustedIdentifier()).containsExactly("did:proven");
+    }
+
+    @Test
+    void untrustIdentifier_otherDidLeft_removesTheDidAndStaysActive() {
+        // Given
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+        var validUntil = bpi.getValidUntil();
+
+        // When
+        var deactivated = bpi.untrustIdentifier("did1");
+
+        // Then
+        assertThat(deactivated).isFalse();
+        assertThat(bpi.getTrustedIdentifier()).containsExactly("did2");
+        assertThat(bpi.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.ACTIVE);
+        assertThat(bpi.getValidUntil()).isEqualTo(validUntil);
+    }
+
+    @Test
+    void untrustIdentifier_lastDid_deactivatesAndKeepsTheValidity() {
+        // Given
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+        var validUntil = bpi.getValidUntil();
+        bpi.untrustIdentifier("did1");
+
+        // When
+        var deactivated = bpi.untrustIdentifier("did2");
+
+        // Then
+        assertThat(deactivated).isTrue();
+        assertThat(bpi.getTrustedIdentifier()).isEmpty();
+        assertThat(bpi.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.DEACTIVATED);
+        assertThat(bpi.getValidUntil()).isEqualTo(validUntil);
+    }
+
+    @Test
+    void untrustIdentifier_lastDidOfDeactivatedIdentity_doesNotReportADeactivation() {
+        // Given
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+        bpi.untrustIdentifier("did1");
+        bpi.deactivate();
+
+        // When
+        var deactivated = bpi.untrustIdentifier("did2");
+
+        // Then
+        assertThat(deactivated).isFalse();
+        assertThat(bpi.getTrustedIdentifier()).isEmpty();
+        assertThat(bpi.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.DEACTIVATED);
+    }
+
+    @Test
+    void untrustIdentifier_notTrusted_isRefusedAndChangesNothing() {
+        // Given
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+
+        // When / Then
+        assertThatThrownBy(() -> bpi.untrustIdentifier("did:unknown"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("did:unknown");
+        assertThat(bpi.getTrustedIdentifier()).containsExactlyInAnyOrder("did1", "did2");
+        assertThat(bpi.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.ACTIVE);
+    }
+
+    @Test
+    void untrustAllIdentifiers_returnsTheDidsAndDeactivatesKeepingTheValidity() {
+        // Given
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+        var validUntil = bpi.getValidUntil();
+
+        // When
+        var untrusted = bpi.untrustAllIdentifiers();
+
+        // Then
+        assertThat(untrusted).containsExactlyInAnyOrder("did1", "did2");
+        assertThat(bpi.getTrustedIdentifier()).isEmpty();
+        assertThat(bpi.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.DEACTIVATED);
+        assertThat(bpi.getValidUntil()).isEqualTo(validUntil);
+    }
+
+    @Test
+    void untrustAllIdentifiers_noTrustedDid_isRefused() {
+        // Given
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+        bpi.untrustAllIdentifiers();
+
+        // When / Then
+        assertThatThrownBy(bpi::untrustAllIdentifiers).isInstanceOf(IllegalArgumentException.class);
     }
 }

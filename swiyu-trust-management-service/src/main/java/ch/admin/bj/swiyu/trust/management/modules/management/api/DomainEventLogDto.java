@@ -9,5 +9,7 @@ public record DomainEventLogDto(
     String triggeredBy,
     DomainEventTypeDto eventType,
     String partnerNote,
-    String internalNote
+    String internalNote,
+    @Schema(description = "The DID whose trust was removed, only set for TRUSTED_IDENTIFIER_REMOVED")
+    String trustedIdentifier
 ) {}

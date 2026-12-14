@@ -15,7 +15,8 @@ public class DomainEventMapper {
             source.getTriggeredBy(),
             toDomainEventTypeDto(source.getEventType()),
             source.getPartnerNote(),
-            source.getInternalNote()
+            source.getInternalNote(),
+            source.getTrustedIdentifier()
         );
     }
 
@@ -48,6 +49,7 @@ public class DomainEventMapper {
             case BUSINESS_PARTNER_DELETE_REQUESTED -> DomainEventTypeDto.BUSINESS_PARTNER_DELETE_REQUESTED;
             case BUSINESS_PARTNER_DELETE_ACCEPTED -> DomainEventTypeDto.BUSINESS_PARTNER_DELETE_ACCEPTED;
             case BUSINESS_PARTNER_DELETE_REJECTED -> DomainEventTypeDto.BUSINESS_PARTNER_DELETE_REJECTED;
+            case TRUSTED_IDENTIFIER_REMOVED -> DomainEventTypeDto.TRUSTED_IDENTIFIER_REMOVED;
         };
     }
 }

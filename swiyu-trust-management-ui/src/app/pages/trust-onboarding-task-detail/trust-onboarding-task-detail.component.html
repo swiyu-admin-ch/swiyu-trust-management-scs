@@ -80,7 +80,8 @@
   <hr />
   <div class="ob-flex">
     <div>
-      <small>{{ "app.trust-onboarding-task.actions.set-assignee.select.label" | translate }}</small><br />
+      <small>{{ "app.trust-onboarding-task.actions.set-assignee.select.label" | translate }}</small
+      ><br />
       <span>{{ task().assignee ? task().assignee : "-" }}</span>
     </div>
     <div></div>
@@ -90,11 +91,13 @@
   <section>
     <div class="ob-flex">
       <div>
-        <small>{{ "app.trust-onboarding-task.fields.submissionDat.label" | translate }}</small><br />
+        <small>{{ "app.trust-onboarding-task.fields.submissionDat.label" | translate }}</small
+        ><br />
         <span data-cy="submittedAt">{{ task().submittedAt | date: "dd.MM.yyyy HH:mm" }}</span>
       </div>
       <div>
-        <small>{{ "app.trust-onboarding-task.fields.dueAt.label" | translate }}</small><br />
+        <small>{{ "app.trust-onboarding-task.fields.dueAt.label" | translate }}</small
+        ><br />
         <span data-cy="dueAt">{{ task().dueAt | date: "dd.MM.yyyy HH:mm" }}</span>
       </div>
     </div>
@@ -102,17 +105,20 @@
     <hr />
     <div class="ob-flex">
       <div>
-        <small>{{ "app.trust-onboarding-task.fields.uid.label" | translate }}</small><br />
+        <small>{{ "app.trust-onboarding-task.fields.uid.label" | translate }}</small
+        ><br />
         <span data-cy="uid">{{ task().uid || "-" }}</span>
       </div>
       <div>
-        <small>{{ "app.trust-onboarding-task.fields.partnerType.label" | translate }}</small><br />
+        <small>{{ "app.trust-onboarding-task.fields.partnerType.label" | translate }}</small
+        ><br />
         <span data-cy="partnerType">{{
           task().partnerType | concatI18nKey: "app.trust-onboarding-task.fields.partnerType.value" | translate
         }}</span>
       </div>
       <div>
-        <small>{{ "app.trust-onboarding-task.fields.taskType.label" | translate }}</small><br />
+        <small>{{ "app.trust-onboarding-task.fields.taskType.label" | translate }}</small
+        ><br />
         <span data-cy="taskType">{{
           task().taskType | concatI18nKey: "app.trust-onboarding-task.fields.taskType.value" | translate
         }}</span>
@@ -121,9 +127,8 @@
     @if (task().partnerType === "BUSINESS") {
       <div class="ob-flex" data-cy="inCommercialRegisterBlock">
         <div>
-          <small>{{
-            "app.trust-onboarding-task.fields.isRegisteredInCommercialRegister.label" | translate
-          }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.isRegisteredInCommercialRegister.label" | translate }}</small
+          ><br />
           <span>{{
             task().isRegisteredInCommercialRegister
               | concatI18nKey: "app.trust-onboarding-task.fields.isRegisteredInCommercialRegister.value"
@@ -136,14 +141,14 @@
     <div class="ob-flex">
       <div>
         <div class="sw-padding-sm">
-          <small>{{ "app.trust-onboarding-task.fields.name_default.label" | translate }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.name_default.label" | translate }}</small
+          ><br />
           <span data-cy="partnerDefaultName">{{ task().entityName[DEFAULT_LOCALIZED_TEXT_KEY] || "-" }}</span>
         </div>
         @for (nameLanguage of CorrespondenceLanguage | keyvalue; track nameLanguage) {
           <div class="sw-padding-sm">
-            <small>{{
-              "app.trust-onboarding-task.fields.name." + nameLanguage.value + ".label" | translate
-            }}</small><br />
+            <small>{{ "app.trust-onboarding-task.fields.name." + nameLanguage.value + ".label" | translate }}</small
+            ><br />
             <span [attr.data-cy]="'partnerName' + nameLanguage.value">{{
               task().entityName[nameLanguage.value] || "-"
             }}</span>
@@ -152,23 +157,28 @@
       </div>
       <div>
         <div class="sw-padding-sm">
-          <small>{{ "app.trust-onboarding-task.fields.address.label" | translate }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.address.label" | translate }}</small
+          ><br />
           <span data-cy="partnerAddress">{{ task().address || "-" }}</span>
         </div>
         <div class="sw-padding-sm">
-          <small>{{ "app.trust-onboarding-task.fields.zip_code_city.label" | translate }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.zip_code_city.label" | translate }}</small
+          ><br />
           <span data-cy="partnerZipCode">{{ task().zipCodeCity || "-" }}</span>
         </div>
         <div class="sw-padding-sm">
-          <small>{{ "app.trust-onboarding-task.fields.country.label" | translate }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.country.label" | translate }}</small
+          ><br />
           <span data-cy="partnerCountry">{{ task().country || "-" }}</span>
         </div>
         <div class="sw-padding-sm">
-          <small>{{ "app.trust-onboarding-task.fields.email.label" | translate }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.email.label" | translate }}</small
+          ><br />
           <span data-cy="partnerEmail">{{ task().email || "-" }}</span>
         </div>
         <div class="sw-padding-sm">
-          <small>{{ "app.trust-onboarding-task.fields.correspondance_language.label" | translate }}</small><br />
+          <small>{{ "app.trust-onboarding-task.fields.correspondance_language.label" | translate }}</small
+          ><br />
           <span data-cy="partnerLanguage">{{
             "app.trust-onboarding-task.fields.correspondance_language.value." + task().correspondenceLanguage
               | translate

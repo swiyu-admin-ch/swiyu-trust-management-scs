@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 6.1.0
+
+### Added
+
+- Remove the trust of a single DID or of all DIDs of a business partner:
+  `POST /ui-api/v1/business-partner-identity/{id}/untrust-identifier` and `/untrust-all-identifiers` (EDITOR).
+  Revokes the trust statements of the DIDs and deactivates the identity with its last DID.
+- History entry `TRUSTED_IDENTIFIER_REMOVED` per untrusted DID, the DID is returned in the history
+
+### Fixed
+
+- Removing a protected verification authorization revokes the active PVA trust statements of all DIDs of the partner
+  for that field (they stayed active until the next activation) and writes the history entry
+  `PROTECTED_VERIFICATION_AUTHORIZATION_REMOVED`
+
+## 6.0.5
+
+### Changed
+
+- Upgrade ch.admin.bit.jeap:jeap-spring-boot-parent from 42.6.0 to 42.6.1
+- Remove the obsolete classgraph override: querydsl 7.8 now manages classgraph 6.0.3, which no longer
+  triggers SNYK-JAVA-IOGITHUBCLASSGRAPH-23787338, -23787339 and -23787340
+
+### Fixed
+
+- Load Vault secrets from `/vault/secrets-extra/*.env` in entrypoint.sh (EID-6952): fixes HSM/Primus transport configuration for JWT signing
+
 ## 6.0.4
 
 ### Fixed
