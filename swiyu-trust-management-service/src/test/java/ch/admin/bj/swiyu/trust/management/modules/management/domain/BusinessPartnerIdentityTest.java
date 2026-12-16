@@ -22,16 +22,16 @@ class BusinessPartnerIdentityTest {
     }
 
     @Test
-    void applyRelevantInformationUpdate_isRegisteredInCommercialRegisterNull_keepsCurrentValue() {
+    void applyRelevantInformationUpdate_isRegisteredInCommercialRegisterNull_clearsCurrentValue() {
         // Given - an identity of a partner that is registered in the commercial register
         var bpi = businessPartnerIdentityExpiringIn30Days();
         assertThat(bpi.getIsRegisteredInCommercialRegister()).isTrue();
 
-        // When - a re-verification arrives, which does not carry the flag
+        // When - the resolved update carries no value directly
         bpi.applyRelevantInformationUpdate(update(null));
 
-        // Then
-        assertThat(bpi.getIsRegisteredInCommercialRegister()).isTrue();
+        // Then - the entity applies the resolved update exactly
+        assertThat(bpi.getIsRegisteredInCommercialRegister()).isNull();
     }
 
     @Test
@@ -44,6 +44,59 @@ class BusinessPartnerIdentityTest {
 
         // Then
         assertThat(bpi.getIsRegisteredInCommercialRegister()).isFalse();
+    }
+
+    @Test
+    void applyRelevantInformationUpdate_uidNull_clearsCurrentValue() {
+        // Given - an identity already carries a verified UID
+        var bpi = businessPartnerIdentityExpiringIn30Days();
+        assertThat(bpi.getUid()).isEqualTo("CHE-123-456-789");
+
+        // When - an already-resolved update carries null
+        var update = new BusinessPartnerIdentityRelevantInformationUpdate(
+            Map.of("default", "Test Partner"),
+            null,
+            false,
+            "de-CH",
+            false,
+            Set.of("did:proven")
+        );
+        bpi.applyRelevantInformationUpdate(update);
+
+        // Then - the entity applies the resolved update exactly
+        assertThat(bpi.getUid()).isNull();
+    }
+
+    @Test
+    void applyRelevantInformationUpdate_isStateActorNull_clearsCurrentValue() {
+        // Given - an identity is a state actor
+        var bpi = new BusinessPartnerIdentity(
+            java.util.UUID.randomUUID(),
+            Map.of("default", "Test Partner"),
+            java.time.Instant.now(),
+            "CHE-123-456-789",
+            true,
+            "de-CH",
+            BusinessPartnerIdentityStatus.ACTIVE,
+            true,
+            java.time.Instant.now().plus(java.time.Duration.ofDays(30)),
+            null,
+            Set.of("did1", "did2")
+        );
+
+        // When - an already-resolved update carries null
+        var update = new BusinessPartnerIdentityRelevantInformationUpdate(
+            Map.of("default", "Test Partner"),
+            "CHE-123-456-789",
+            false,
+            "de-CH",
+            null,
+            Set.of("did:proven")
+        );
+        bpi.applyRelevantInformationUpdate(update);
+
+        // Then - the entity applies the resolved update exactly
+        assertThat(bpi.getIsStateActor()).isNull();
     }
 
     @Test

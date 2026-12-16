@@ -5,16 +5,6 @@ version: v1.25.1
 # not this one. An entry renewed only here leaves the UI scan on the expired date and breaks the build.
 # ignores vulnerabilities until expiry date; change duration by modifying expiry date
 ignore:
-  SNYK-JAVA-ORGGLASSFISHJAXB-20883142:
-    - '*':
-        reason: >-
-          Still no fixed version: re-checked on 2026-12-11. jaxb-core and jaxb-runtime 4.0.10 are
-          published now, but a trial override to 4.0.10 still reports this finding, so the
-          vulnerability database lists no fixed release. Pulled in transitively via
-          spring-boot-starter-data-jpa > hibernate-core > jaxb-runtime, which only unmarshals
-          Hibernate's own mapping files, not attacker-controlled XML. Track the upstream fix.
-        expires: 2027-02-19T09:00:00.000Z
-        created: 2026-12-08T09:00:00.000Z
   SNYK-JS-FLAT-22148819:
     - '*':
         reason: >-
@@ -22,18 +12,6 @@ ignore:
           flat ^5.0.2, and flat 6.0.1 is an ESM-only rewrite that cannot be required by
           webpack-merge. Reached only through the Angular build tooling
           (@angular-devkit/build-angular > webpack-merge), never shipped in the bundle.
-          Track the upstream fix.
-        expires: 2027-01-04T09:00:00.000Z
-        created: 2026-12-07T09:00:00.000Z
-  SNYK-JS-OPEN-22112123:
-    - '*':
-        reason: >-
-          No compatible fix: open@11.0.0 (the fixed release) is rejected by
-          webpack-dev-server@5.2.7, which requires open@^10, and the override
-          cannot be reconciled by npm. Reached only via the Angular dev-server
-          tooling (@angular-devkit/build-angular > webpack-dev-server > open),
-          never shipped in the application bundle. The remaining fix is
-          webpack-dev-server 6, a major upgrade that is out of scope.
           Track the upstream fix.
         expires: 2027-01-04T09:00:00.000Z
         created: 2026-12-07T09:00:00.000Z

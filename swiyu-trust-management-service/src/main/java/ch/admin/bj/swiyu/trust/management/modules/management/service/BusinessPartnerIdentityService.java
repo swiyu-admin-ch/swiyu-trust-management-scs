@@ -7,6 +7,7 @@ import static ch.admin.bj.swiyu.trust.management.modules.management.domain.detai
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.BusinessPartnerIdentityMapper.*;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.ProtectedVerificationAuthorizationMapper.mapPageableWithValidSortProperties;
 
+import ch.admin.bj.swiyu.trust.client.core.business.internal.model.BusinessPartnerTypeDto;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.model.TrustOnboardingSubmissionDto;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditMapper;
 import ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditPublisher;
@@ -28,6 +29,7 @@ import java.time.Instant;
 import java.time.Period;
 import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -320,46 +322,63 @@ public class BusinessPartnerIdentityService {
     @Transactional(transactionManager = MANAGEMENT_TRANSACTION_MANAGER)
     public UUID handleTrustOnboardingApproval(TrustOnboardingSubmissionDto submission) {
         BusinessPartnerIdentity bpi;
-        var relevantInformationUpdate = BusinessPartnerIdentityRelevantInformationUpdate.of(submission);
         var bpiOpt = businessPartnerIdentityRepository.findById(submission.getPartnerId());
-
+        log.debug(
+            "Handling approval for submission %s of type %s for partner %s".formatted(
+                submission.getId(),
+                submission.getType().toString(),
+                submission.getPartnerId()
+            )
+        );
         switch (submission.getType()) {
             case REGISTRATION -> {
                 if (bpiOpt.isEmpty()) {
                     bpi = new BusinessPartnerIdentity(
                         submission.getPartnerId(),
-                        relevantInformationUpdate.entityName(),
+                        submission.getName(),
                         null,
-                        relevantInformationUpdate.uid(),
-                        Boolean.TRUE.equals(relevantInformationUpdate.isRegisteredInCommercialRegister()),
-                        relevantInformationUpdate.correspondingLanguage(),
+                        toUid(submission),
+                        Boolean.TRUE.equals(submission.getIsRegisteredInCommercialRegister()),
+                        toCorrespondingLanguage(submission),
                         BusinessPartnerIdentityStatus.DEACTIVATED,
-                        relevantInformationUpdate.isStateActor(),
+                        submission.getBusinessPartnerType() == BusinessPartnerTypeDto.GOVERNMENTAL_INSTITUTION,
                         null,
                         null,
-                        relevantInformationUpdate.trustedIdentifier()
+                        toTrustedIdentifier(submission)
                     );
+                    return businessPartnerIdentityRepository.save(bpi).getId();
                 } else {
-                    bpi = bpiOpt.get();
-                    bpi.applyRelevantInformationUpdate(relevantInformationUpdate);
+                    bpi = validatePartnerExists(submission, bpiOpt);
+                    bpi.applyRelevantInformationUpdate(toRelevantInformationUpdate(submission));
+                    return businessPartnerIdentityRepository.save(bpi).getId();
                 }
             }
-            case PROFILE_CHANGE_MANDATORY, PROFILE_CHANGE_VOLUNTARY, RENEWAL -> {
-                if (bpiOpt.isEmpty()) {
-                    throw new IllegalStateException(
-                        "Business partner identity for id '%s' must exist for a %s state change".formatted(
-                            submission.getPartnerId(),
-                            submission.getType()
-                        )
-                    );
-                }
-                bpi = bpiOpt.get();
-                bpi.applyRelevantInformationUpdate(relevantInformationUpdate);
+            case PROFILE_CHANGE_MANDATORY, PROFILE_CHANGE_VOLUNTARY -> {
+                bpi = validatePartnerExists(submission, bpiOpt);
+                bpi.applyRelevantInformationUpdate(toRelevantInformationUpdate(submission));
+                return businessPartnerIdentityRepository.save(bpi).getId();
+            }
+            case RENEWAL -> {
+                // renewal should not update any relevant information. just validate that the partner exists
+                return validatePartnerExists(submission, bpiOpt).getId();
             }
             default -> throw new IllegalStateException("Unexpected value: " + submission.getType());
         }
-        businessPartnerIdentityRepository.save(bpi);
-        return bpi.getId();
+    }
+
+    private static BusinessPartnerIdentity validatePartnerExists(
+        TrustOnboardingSubmissionDto submission,
+        Optional<BusinessPartnerIdentity> bpi
+    ) {
+        if (bpi.isEmpty()) {
+            throw new IllegalStateException(
+                "Business partner identity for id '%s' must exist for a %s state change".formatted(
+                    submission.getPartnerId(),
+                    submission.getType()
+                )
+            );
+        }
+        return bpi.get();
     }
 
     /**

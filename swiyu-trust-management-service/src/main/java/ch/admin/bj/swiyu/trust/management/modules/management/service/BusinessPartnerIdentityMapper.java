@@ -1,7 +1,11 @@
 package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
+import ch.admin.bj.swiyu.trust.client.core.business.internal.model.BusinessPartnerTypeDto;
+import ch.admin.bj.swiyu.trust.client.core.business.internal.model.ProofOfPossessionStatusDto;
+import ch.admin.bj.swiyu.trust.client.core.business.internal.model.TrustOnboardingSubmissionDto;
 import ch.admin.bj.swiyu.trust.management.modules.management.api.*;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentity;
+import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityRelevantInformationUpdate;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.BusinessPartnerIdentityStatus;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedVerificationAuthorization;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.ProtectedVerificationField;
@@ -10,6 +14,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -46,6 +53,58 @@ public class BusinessPartnerIdentityMapper {
             businessPartnerIdentity.getAudit().getCreatedAt(),
             businessPartnerIdentity.getAudit().getCreatedBy()
         );
+    }
+
+    public static BusinessPartnerIdentityRelevantInformationUpdate toRelevantInformationUpdate(
+        TrustOnboardingSubmissionDto submission
+    ) {
+        // Renewal submissions do not carry UID, state actor or commercial-register verification; preserving
+        // the existing BPI values prevents these verified properties from being cleared or reset.
+        if (submission.getType() == TrustOnboardingSubmissionDto.TypeEnum.RENEWAL) {
+            throw new IllegalArgumentException(
+                "Failed to map relevant information update. A trust onboarding submission of type renewal can not have relevant information to be changed"
+            );
+        }
+        return new BusinessPartnerIdentityRelevantInformationUpdate(
+            Map.copyOf(submission.getName()),
+            toUid(submission),
+            Boolean.TRUE.equals(submission.getIsRegisteredInCommercialRegister()),
+            toCorrespondingLanguage(submission),
+            submission.getBusinessPartnerType() == BusinessPartnerTypeDto.GOVERNMENTAL_INSTITUTION,
+            toTrustedIdentifier(submission)
+        );
+    }
+
+    public static String toUid(TrustOnboardingSubmissionDto submission) {
+        if (submission.getRegistryIds() == null) {
+            return null;
+        }
+        return submission
+            .getRegistryIds()
+            .entrySet()
+            .stream()
+            .filter(entry -> "uid".equalsIgnoreCase(entry.getKey()))
+            .map(Map.Entry::getValue)
+            .filter(Objects::nonNull)
+            .findFirst()
+            .orElse(null);
+    }
+
+    public static String toCorrespondingLanguage(TrustOnboardingSubmissionDto submission) {
+        var contactPerson = submission.getContactPerson();
+        if (contactPerson == null || contactPerson.getCorrespondingLanguage() == null) {
+            return null;
+        }
+        return contactPerson.getCorrespondingLanguage().toString();
+    }
+
+    public static Set<String> toTrustedIdentifier(TrustOnboardingSubmissionDto submission) {
+        return submission
+            .getProofOfPossessions()
+            .stream()
+            .filter(pop -> pop.getStatus() == ProofOfPossessionStatusDto.VALID)
+            .map(pop -> pop.getDid())
+            .collect(Collectors.toSet());
     }
 
     public static @NotNull IdentityV2RequestDto toTrustStatementPartnerLinkIdentityV2RequestDto(

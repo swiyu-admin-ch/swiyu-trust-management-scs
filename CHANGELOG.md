@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 6.1.4
+
+### Changed
+
+- Upgrade ch.admin.bit.jeap:jeap-spring-boot-parent from 42.7.0 to 42.8.0
+
+### Fixed
+
+- Upgrade org.glassfish.jaxb:jaxb-runtime, jaxb-core and txw2 from 4.0.9 to 4.0.10 to remediate SNYK-JAVA-ORGGLASSFISHJAXB-20883142 (CVE-2026-92877) and drop the Snyk ignore
+- Upgrade webpack-dev-server from 5.2.7 to 6.3.0 to remediate SNYK-JS-OPEN-22112123 and drop the Snyk ignore
+
+## 6.1.3
+
+### Changed
+
+- fixed uid or isStateActor flag gets overwritten in trust statement on renewal flow
+
+## 6.1.2
+
+### Fixed
+
+- Load the UI stylesheet through a single render-blocking, hashed link instead of Angular's critical-CSS
+  inlining. The inlining emitted `<link rel="stylesheet" ... onload="this.media='all'">`, whose inline event
+  handler the strict jEAP Content-Security-Policy (`script-src 'self'`) blocks, leaving the deployed page
+  unstyled (seen on DEV). Critical-CSS inlining is disabled for the production build in `angular.json`
+
 ## 6.1.1
 
 ### Changed
@@ -36,7 +62,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- Load Vault secrets from `/vault/secrets-extra/*.env` in entrypoint.sh (EID-6952): fixes HSM/Primus transport configuration for JWT signing
+- Load Vault secrets from `/vault/secrets-extra/*.env` in entrypoint.sh (EID-6952): fixes HSM/Primus transport
+  configuration for JWT signing
 
 ## 6.0.4
 
@@ -48,7 +75,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Documentation updated for the Trust Protocol 1 removal: the domain model no longer shows the TP 1 entities and V1 statement types and now includes BusinessPartner, BusinessPartnerView and DeleteBusinessPartnerTask, the TP 1 MetadataV1 flow diagram is deleted, and the README configuration section matches application.yml
+- Documentation updated for the Trust Protocol 1 removal: the domain model no longer shows the TP 1 entities and V1
+  statement types and now includes BusinessPartner, BusinessPartnerView and DeleteBusinessPartnerTask, the TP 1
+  MetadataV1 flow diagram is deleted, and the README configuration section matches application.yml
 
 ## 6.0.2
 
@@ -62,7 +91,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Update the business partner identity events to the versions carrying the shared BusinessPartnerIdentityStatus with SUSPENDED: ti-business-partner-identity-activated-event 4.0.0, ti-business-partner-identity-deactivated-event 3.0.0, ti-business-partner-identity-updated-event 4.0.0
+- Update the business partner identity events to the versions carrying the shared BusinessPartnerIdentityStatus with
+  SUSPENDED: ti-business-partner-identity-activated-event 4.0.0, ti-business-partner-identity-deactivated-event 3.0.0,
+  ti-business-partner-identity-updated-event 4.0.0
 
 ## 6.0.0
 

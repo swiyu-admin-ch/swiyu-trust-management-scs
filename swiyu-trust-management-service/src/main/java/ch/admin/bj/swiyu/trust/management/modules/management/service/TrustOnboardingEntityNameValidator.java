@@ -38,15 +38,15 @@ public class TrustOnboardingEntityNameValidator {
      * @param entityName the localized organisation name of a trust onboarding submission, may be {@code null}
      * @return whether every key of the map is {@code default} or one of the allowed Swiss language codes
      */
-    public static boolean isAllowed(Map<String, String> entityName) {
+    public static boolean isValidEntityName(Map<String, String> entityName) {
         return entityName == null || ALLOWED_KEYS.containsAll(entityName.keySet());
     }
 
     /**
      * @throws IllegalArgumentException if the map contains a language code outside the allowlist
      */
-    public static void validateAllowed(Map<String, String> entityName) {
-        if (!isAllowed(entityName)) {
+    public static void validateEntityName(Map<String, String> entityName) {
+        if (!isValidEntityName(entityName)) {
             throw new IllegalArgumentException(UNSUPPORTED_LANGUAGE_MESSAGE);
         }
     }

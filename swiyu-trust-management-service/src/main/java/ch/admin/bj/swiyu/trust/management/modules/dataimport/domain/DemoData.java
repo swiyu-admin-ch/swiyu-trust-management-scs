@@ -831,7 +831,7 @@ public class DemoData {
                         "expiring.verification@demo.local"
                     )
                 ),
-                null,
+                "CHE-123.456.789",
                 "+41791234567",
                 null,
                 List.of(
@@ -908,7 +908,7 @@ public class DemoData {
                         "expiring.verification2@demo.local"
                     )
                 ),
-                null,
+                "CHE-123.456.789",
                 "+41776665321",
                 null,
                 List.of(
@@ -1082,7 +1082,7 @@ public class DemoData {
                         "succeeded.reverification@demo.local"
                     )
                 ),
-                null,
+                "CHE-123.456.789",
                 "+41791234567",
                 null,
                 List.of(

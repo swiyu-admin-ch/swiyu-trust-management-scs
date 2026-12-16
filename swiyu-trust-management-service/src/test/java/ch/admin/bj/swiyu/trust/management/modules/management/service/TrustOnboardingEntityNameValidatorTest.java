@@ -14,7 +14,9 @@ class TrustOnboardingEntityNameValidatorTest {
 
     @Test
     void isAllowed_whenOnlyDefault_thenTrue() {
-        assertThat(TrustOnboardingEntityNameValidator.isAllowed(Map.of("default", "Example Organisation"))).isTrue();
+        assertThat(
+            TrustOnboardingEntityNameValidator.isValidEntityName(Map.of("default", "Example Organisation"))
+        ).isTrue();
     }
 
     @Test
@@ -34,8 +36,8 @@ class TrustOnboardingEntityNameValidatorTest {
             "Example Organisation RM"
         );
 
-        assertThat(TrustOnboardingEntityNameValidator.isAllowed(entityName)).isTrue();
-        assertThatNoException().isThrownBy(() -> TrustOnboardingEntityNameValidator.validateAllowed(entityName));
+        assertThat(TrustOnboardingEntityNameValidator.isValidEntityName(entityName)).isTrue();
+        assertThatNoException().isThrownBy(() -> TrustOnboardingEntityNameValidator.validateEntityName(entityName));
     }
 
     /**
@@ -51,14 +53,14 @@ class TrustOnboardingEntityNameValidatorTest {
             "Example Organisation in another language"
         );
 
-        assertThat(TrustOnboardingEntityNameValidator.isAllowed(entityName)).isFalse();
+        assertThat(TrustOnboardingEntityNameValidator.isValidEntityName(entityName)).isFalse();
     }
 
     @Test
     void validateAllowed_whenLanguageCodeIsNotInAllowlist_thenThrowsWithPartnerFacingMessage() {
         var entityName = Map.of("default", "Example Organisation", "DE", "Example Organisation DE");
 
-        assertThatThrownBy(() -> TrustOnboardingEntityNameValidator.validateAllowed(entityName))
+        assertThatThrownBy(() -> TrustOnboardingEntityNameValidator.validateEntityName(entityName))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessage(UNSUPPORTED_LANGUAGE_MESSAGE);
     }

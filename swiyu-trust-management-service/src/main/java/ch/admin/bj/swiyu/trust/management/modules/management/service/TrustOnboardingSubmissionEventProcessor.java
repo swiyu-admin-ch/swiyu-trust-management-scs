@@ -2,6 +2,7 @@ package ch.admin.bj.swiyu.trust.management.modules.management.service;
 
 import static ch.admin.bj.swiyu.trust.management.modules.common.persistence.TransactionManagerNames.MANAGEMENT_TRANSACTION_MANAGER;
 import static ch.admin.bj.swiyu.trust.management.modules.common.security.SecurityContextSupport.getCurrentUserName;
+import static ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingEntityNameValidator.isValidEntityName;
 
 import ch.admin.bit.jeap.messaging.idempotence.messagehandler.IdempotentMessageHandler;
 import ch.admin.bj.swiyu.messagetype.ti.TiTrustOnboardingSubmissionAcceptedEvent;
@@ -39,7 +40,7 @@ public class TrustOnboardingSubmissionEventProcessor {
                 event.getPayload().getTrustOnboardingSubmissionId()
             );
             var taskId = this.taskService.createOrResubmitTask(trustOnboardingSubmission, getCurrentUserName());
-            if (!TrustOnboardingEntityNameValidator.isAllowed(trustOnboardingSubmission.getName())) {
+            if (!isValidEntityName(trustOnboardingSubmission.getName())) {
                 // An organisation name with unsupported language codes must never be approved
                 this.taskService.rejectUnsupportedEntityName(taskId, getCurrentUserName());
                 return;

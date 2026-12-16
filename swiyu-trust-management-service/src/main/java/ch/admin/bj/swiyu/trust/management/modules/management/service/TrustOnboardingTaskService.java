@@ -7,6 +7,7 @@ import static ch.admin.bj.swiyu.trust.management.modules.management.domain.task.
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskActionsResolver.resolvePossibleActions;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskActionsResolver.validateActionAllowed;
 import static ch.admin.bj.swiyu.trust.management.modules.management.service.TaskMapper.toTrustOnboardingTaskDto;
+import static ch.admin.bj.swiyu.trust.management.modules.management.service.TrustOnboardingEntityNameValidator.validateEntityName;
 
 import ch.admin.bj.swiyu.trust.client.core.business.internal.api.TrustOnboardingSubmissionApi;
 import ch.admin.bj.swiyu.trust.client.core.business.internal.model.TrustOnboardingSubmissionDto;
@@ -59,10 +60,13 @@ public class TrustOnboardingTaskService {
      */
     @Transactional
     public UUID createTask(TrustOnboardingSubmissionDto trustOnboardingSubmission, String currentUserName) {
-        return _createTask(trustOnboardingSubmission, currentUserName);
+        return createTrustOnboardingTask(trustOnboardingSubmission, currentUserName);
     }
 
-    private UUID _createTask(TrustOnboardingSubmissionDto trustOnboardingSubmission, String currentUserName) {
+    private UUID createTrustOnboardingTask(
+        TrustOnboardingSubmissionDto trustOnboardingSubmission,
+        String currentUserName
+    ) {
         var dueAt = calculateDueAt(trustOnboardingSubmission);
         var task = switch (trustOnboardingSubmission.getType()) {
             case REGISTRATION -> TrustOnboardingTask.createRegistrationTask(
@@ -109,7 +113,7 @@ public class TrustOnboardingTaskService {
             trustOnboardingSubmission.getId()
         );
         if (existingTask == null) {
-            return _createTask(trustOnboardingSubmission, currentUserName);
+            return createTrustOnboardingTask(trustOnboardingSubmission, currentUserName);
         }
         existingTask.resubmit(calculateDueAt(trustOnboardingSubmission));
         taskRepository.save(existingTask);
@@ -143,16 +147,15 @@ public class TrustOnboardingTaskService {
         var task = getTrustOnboardingTask(taskId);
         validateActionAllowed(task, triggeredBy, APPROVE);
         var submissionId = task.getTrustOnboardingSubmissionId();
-        var trustOnboardingSubmissionDto = trustOnboardingSubmissionApi.getTrustOnboardingSubmission(submissionId);
+        var submission = trustOnboardingSubmissionApi.getTrustOnboardingSubmission(submissionId);
         // Never approve unsupported language codes, also for tasks created before the intake check
-        TrustOnboardingEntityNameValidator.validateAllowed(trustOnboardingSubmissionDto.getName());
+        validateEntityName(submission.getName());
 
         task.approve();
         taskRepository.save(task);
 
-        businessPartnerIdentityService.activate(
-            businessPartnerIdentityService.handleTrustOnboardingApproval(trustOnboardingSubmissionDto)
-        );
+        var businessPartnerIdentityId = businessPartnerIdentityService.handleTrustOnboardingApproval(submission);
+        businessPartnerIdentityService.activate(businessPartnerIdentityId);
 
         outboxEventPublisher.publishTrustOnboardingSucceededEvent(
             TiTrustOnboardingSucceededEventBuilder.create()
@@ -177,10 +180,10 @@ public class TrustOnboardingTaskService {
 
     @Transactional
     public void reject(UUID taskId, RejectTaskActionDto request, String triggeredBy) {
-        _reject(taskId, request, triggeredBy);
+        rejectTask(taskId, request, triggeredBy);
     }
 
-    private void _reject(UUID taskId, RejectTaskActionDto request, String triggeredBy) {
+    private void rejectTask(UUID taskId, RejectTaskActionDto request, String triggeredBy) {
         log.info("Task {} is rejected by {}", taskId.toString(), triggeredBy);
         var task = getTrustOnboardingTask(taskId);
         validateActionAllowed(task, triggeredBy, REJECT);
@@ -281,7 +284,7 @@ public class TrustOnboardingTaskService {
                 "Task {} is automatically rejected due to exceeding its rejection-enforcement deadline",
                 task.getId()
             );
-            _reject(
+            rejectTask(
                 task.getId(),
                 new RejectTaskActionDto(
                     TrustOnboardingRejectReasonDto.NO_RESPONSE_FROM_APPLICANT,

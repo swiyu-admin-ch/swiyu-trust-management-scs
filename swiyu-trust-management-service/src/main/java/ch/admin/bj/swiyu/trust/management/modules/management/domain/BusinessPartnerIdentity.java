@@ -182,9 +182,7 @@ public class BusinessPartnerIdentity {
     public void applyRelevantInformationUpdate(BusinessPartnerIdentityRelevantInformationUpdate source) {
         this.entityName = source.entityName();
         this.uid = source.uid();
-        this.isRegisteredInCommercialRegister = source.isRegisteredInCommercialRegisterOr(
-            this.isRegisteredInCommercialRegister
-        );
+        this.isRegisteredInCommercialRegister = source.isRegisteredInCommercialRegister();
         this.correspondingLanguage = source.correspondingLanguage();
         this.isStateActor = source.isStateActor();
         this.trustedIdentifier.clear();
