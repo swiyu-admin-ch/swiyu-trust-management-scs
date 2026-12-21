@@ -7,6 +7,7 @@ import ch.admin.bit.jeap.messaging.kafka.properties.KafkaProperties;
 import ch.admin.bit.jeap.messaging.kafka.serde.KafkaAvroSerdeProperties;
 import ch.admin.bit.jeap.messaging.kafka.serde.KafkaAvroSerdeProvider;
 import ch.admin.bit.jeap.messaging.transactionaloutbox.config.TransactionalOutboxConfigurationProperties;
+import ch.admin.bit.jeap.messaging.transactionaloutbox.headers.OutboxMessageHeadersRepository;
 import ch.admin.bit.jeap.messaging.transactionaloutbox.jpa.OutboxJpaConfig;
 import ch.admin.bit.jeap.messaging.transactionaloutbox.outbox.OutboxConfig;
 import ch.admin.bit.jeap.messaging.transactionaloutbox.outbox.OutboxTracing;
@@ -36,6 +37,11 @@ public class DataJpaTestKafkaConfiguration {
     @Bean
     public OutboxTracing outboxTracing() {
         return mock(OutboxTracing.class);
+    }
+
+    @Bean
+    public OutboxMessageHeadersRepository outboxMessageHeadersRepository() {
+        return mock(OutboxMessageHeadersRepository.class);
     }
 
     @Bean
