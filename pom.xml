@@ -16,7 +16,7 @@
 
     <groupId>ch.admin.bj.swiyu</groupId>
     <artifactId>swiyu-trust-management-scs</artifactId>
-    <version>6.1.6-SNAPSHOT</version>
+    <version>6.1.7-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <properties>

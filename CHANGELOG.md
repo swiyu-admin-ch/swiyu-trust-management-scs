@@ -21,6 +21,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Remove obsolete jaxb-runtime, jaxb-core and txw2 CVE overrides now managed by the parent
 
+## 6.1.7
+
+### Fixed
+
+- Fix Prometheus endpoint authentication property names to match Vault secret keys (MONITORING_BASIC_AUTH_USERNAME/PASSWORD instead of PROMETHEUS_USER/PASSWORD) [EID-5692]
+
 ## 6.1.5
 
 ### Changed
