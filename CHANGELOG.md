@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 6.1.8
+
+### Changed
+
+- Upgrade ch.admin.bit.jeap:jeap-spring-boot-parent from 43.1.0 to 44.1.0
+
+### Fixed
+
+- Override commons-codec:commons-codec to 1.23.0 to remediate SNYK-JAVA-COMMONSCODEC-22391319 (high)
+- Override npm undici to ^7.30.4 to remediate SNYK-JS-UNDICI-22291102 etc (critical)
+- Override npm domutils to ^4.1.0 to remediate SNYK-JS-DOMUTILS-23745867 etc (high)
+- Override npm http-proxy-middleware to ^3.0.11 to remediate SNYK-JS-HTTPPROXYMIDDLEWARE-23188842 (high)
+- Override npm msgpackr to ^2.1.4 to remediate SNYK-JS-MSGPACKR-22744130 (high)
+- Override npm open to ^11.0.0 to remediate SNYK-JS-OPEN-22112123 (high)
+- Override npm webpack-dev-server to ^5.2.7 to remediate SNYK-JS-WEBPACKDEVSERVER-21431002 (high)
+- Override npm websocket-driver to ^0.8.3 to remediate SNYK-JS-WEBSOCKETDRIVER-22743215 etc (high)
+
 ## 6.1.6
 
 ### Changed

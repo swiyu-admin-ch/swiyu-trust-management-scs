@@ -6,13 +6,9 @@ import static ch.admin.bj.swiyu.trust.management.modules.common.audit.AuditUseCa
 import static ch.admin.bj.swiyu.trust.management.modules.common.auth.UserRole.Names.EDITOR;
 import static ch.admin.bj.swiyu.trust.management.modules.management.domain.details.TrustStatementPartnerLinkType.TRUST_STATEMENT_IDENTITY_V2;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 
 import ch.admin.bit.jeap.audit.record.create.*;
-import ch.admin.bit.jeap.messaging.kafka.interceptor.JeapKafkaMessageCallback;
-import ch.admin.bit.jeap.messaging.transactionaloutbox.outbox.DeferredMessageRepository;
+import ch.admin.bit.jeap.audit.transactional.outbox.CreateAuditRecordCommandTransactionOutboxSender;
 import ch.admin.bit.jeap.security.test.resource.JeapAuthenticationTestTokenBuilder;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantActor;
 import ch.admin.bj.swiyu.trust.management.modules.management.domain.NonCompliantReasonText;
@@ -24,14 +20,17 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -66,13 +65,20 @@ class AuditPublisherIT {
     TestRepositories testRepositories;
 
     @Autowired
-    DeferredMessageRepository deferredMessageRepository;
-
-    @MockitoBean
-    JeapKafkaMessageCallback kafkaMsgCallback;
+    CreateAuditRecordCommandTransactionOutboxSender sender;
 
     @Autowired
     Tracer tracer;
+
+    @TestConfiguration
+    static class TestConfig {
+
+        @Bean
+        @Primary
+        CreateAuditRecordCommandTransactionOutboxSender createAuditRecordCommandTransactionOutboxSender() {
+            return Mockito.mock(CreateAuditRecordCommandTransactionOutboxSender.class);
+        }
+    }
 
     private static void setEiamRefGovernmentUserInSecurityContext() {
         var context = SecurityContextHolder.createEmptyContext();
@@ -89,12 +95,10 @@ class AuditPublisherIT {
     }
 
     private static CreateAuditRecordCommand verifySingleAuditCommand(
-        DeferredMessageRepository repository,
-        JeapKafkaMessageCallback kafkaMsgCallback
+        CreateAuditRecordCommandTransactionOutboxSender sender
     ) {
-        assertThat(repository.findAll()).hasSize(1);
         var captor = ArgumentCaptor.forClass(CreateAuditRecordCommand.class);
-        verify(kafkaMsgCallback, times(1)).onSend(captor.capture(), any());
+        Mockito.verify(sender, Mockito.times(1)).auditEventScheduled(captor.capture());
         var command = captor.getValue();
         assertThat(command.getPublisher().getSystem()).isEqualTo(PUBLISHER_SYSTEM);
         assertThat(command.getPublisher().getService()).isEqualTo(PUBLISHER_SERVICE);
@@ -181,7 +185,7 @@ class AuditPublisherIT {
     @BeforeEach
     @Transactional
     void setUp() {
-        clearDeferredMessages(deferredMessageRepository);
+        Mockito.clearInvocations(sender);
         setEiamRefGovernmentUserInSecurityContext();
     }
 
@@ -198,7 +202,7 @@ class AuditPublisherIT {
             )
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, NON_COMPLIANT_ACTOR_ADDED, traceId);
         assertUseCaseCategory(msg, NON_COMPLIANT_ACTOR_ADDED);
         assertUserTrigger(msg);
@@ -224,7 +228,7 @@ class AuditPublisherIT {
             )
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, NON_COMPLIANT_ACTOR_DELETED, traceId);
         assertUseCaseCategory(msg, NON_COMPLIANT_ACTOR_DELETED);
         assertUserTrigger(msg);
@@ -253,7 +257,7 @@ class AuditPublisherIT {
             )
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, TRUST_STATEMENT_PUBLISHED, traceId);
         assertAuditedDataIdAndType(msg, TRUST_STATEMENT_ID, TRUST_STATEMENT_IDENTITY_V2.name());
         assertTrustStatementAuditPayload(
@@ -281,7 +285,7 @@ class AuditPublisherIT {
             )
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, TRUST_STATEMENT_DEACTIVATED, traceId);
         assertTrustStatementAuditPayload(
             msg,
@@ -307,7 +311,7 @@ class AuditPublisherIT {
             )
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, VC_SCHEMA_PUBLISHED, traceId);
         assertBusinessPartnerId(msg, PARTNER_ID);
         assertAuditedObject(msg, VC_SCHEMA_ID, VC_SCHEMA_PUBLISHED.getAuditObjectType(), VC_SCHEMA_VERSION.toString());
@@ -324,7 +328,7 @@ class AuditPublisherIT {
             auditPublisher.vcSchemaDeleted(VC_SCHEMA_ID, PARTNER_ID, VC_SCHEMA_VERSION, vcSchemaJson, VC_SCHEMA_FILE)
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, VC_SCHEMA_DELETED, traceId);
         assertThat(msg.getPayload().getEvent().getType()).isEqualTo(AuditEventType.DELETED);
         assertUseCaseCategory(msg, VC_SCHEMA_DELETED);
@@ -343,7 +347,7 @@ class AuditPublisherIT {
             auditPublisher.businessPartnerIdentityDeleted(PARTNER_ID, BUSINESS_PARTNER_IDENTITY_VERSION, identityJson)
         );
 
-        var msg = verifySingleAuditCommand(deferredMessageRepository, kafkaMsgCallback);
+        var msg = verifySingleAuditCommand(sender);
         assertAuditEvent(msg, BUSINESS_PARTNER_IDENTITY_DELETED, traceId);
         assertThat(msg.getPayload().getEvent().getType()).isEqualTo(AuditEventType.DELETED);
         assertUseCaseCategory(msg, BUSINESS_PARTNER_IDENTITY_DELETED);
