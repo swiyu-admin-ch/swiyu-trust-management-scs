@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 6.1.10
+
+### Added
+
+- Add 21-day Snyk ignores for SNYK-JS-CSSSELECT-24785834, SNYK-JS-CSSSELECT-24789174 and SNYK-JS-HTTPPROXY-24788770 (no fixed version available)
+
+### Fixed
+
+- Override org.apache.httpcomponents.client5:httpclient5 to 5.6.6 to remediate SNYK-JAVA-ORGAPACHEHTTPCOMPONENTSCLIENT5-24872700 and SNYK-JAVA-ORGAPACHEHTTPCOMPONENTSCLIENT5-24872755 (critical)
+- Override npm basic-ftp to ^6.2.7 to remediate SNYK-JS-BASICFTP-24789381 (high)
+
 ## 6.1.9
 
 ### Changed
