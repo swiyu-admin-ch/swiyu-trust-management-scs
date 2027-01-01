@@ -121,6 +121,7 @@ public class DemoDataMapper {
         return switch (status) {
             case ACTIVE -> BusinessPartnerIdentityStatus.ACTIVE;
             case DEACTIVATED -> BusinessPartnerIdentityStatus.DEACTIVATED;
+            case SUSPENDED -> BusinessPartnerIdentityStatus.SUSPENDED;
         };
     }
 }

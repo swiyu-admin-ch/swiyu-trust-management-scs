@@ -57,4 +57,18 @@ class DemoDataMapperTest {
                 .isLessThan(Duration.ofDays(90));
         }
     }
+
+    @Test
+    void toBusinessPartnerIdentity_suspendedPartner_isSuspendedAndNotActive() {
+        var demoCase = DemoData.DemoCase.SUSPENDED_BP;
+
+        var identity = DemoDataMapper.toBusinessPartnerIdentity(demoCase.bp);
+
+        assertThat(identity.getStatus()).isEqualTo(BusinessPartnerIdentityStatus.SUSPENDED);
+        assertThat(identity.isActive()).isFalse();
+        assertThat(identity.getValidUntil()).isEqualTo(demoCase.bp.bpi().validUntil());
+        assertThat(identity.getTrustedIdentifier()).contains(
+            "did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880"
+        );
+    }
 }

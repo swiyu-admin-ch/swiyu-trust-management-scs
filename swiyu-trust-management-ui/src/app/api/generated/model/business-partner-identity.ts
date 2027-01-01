@@ -29,7 +29,8 @@ export interface BusinessPartnerIdentity {
 export namespace BusinessPartnerIdentity {
   export const StatusEnum = {
     Deactivated: 'DEACTIVATED',
-    Active: 'ACTIVE'
+    Active: 'ACTIVE',
+    Suspended: 'SUSPENDED'
   } as const;
   export type StatusEnum = (typeof StatusEnum)[keyof typeof StatusEnum];
 }

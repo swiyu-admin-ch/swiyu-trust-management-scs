@@ -1125,6 +1125,84 @@ public class DemoData {
                     List.of()
                 )
             )
+        ),
+
+        /**
+         * Previously trusted partner, now suspended. Has trusted DID but no valid trust statements.
+         * Contact/address editable, name/UID locked. Trust operations refused.
+         */
+        SUSPENDED_BP(
+            DemoBusinessPartner.of(
+                DemoBusinessPartner.DemoBusinessPartnerType.BUSINESS,
+                "88888888-8888-4444-8888-888888888888",
+                "suspended.bp@demo.local",
+                fromLanguages(
+                    "Suspended Partner",
+                    "Suspended Partner (DE)",
+                    "Suspended Partner (FR)",
+                    "Suspended Partner (IT)",
+                    "Suspended Partner (EN)",
+                    "Suspended Partner (RM)"
+                ),
+                new DemoBusinessPartner.DemoAddress("Suspendweg 1", "Suspendhausen", "8888", "CH"),
+                new DemoBusinessPartner.DemoContact(
+                    "suspended",
+                    "partner",
+                    "suspended.partner@demo.local",
+                    "+41798888888",
+                    DemoBusinessPartner.DemoContact.Language.DE
+                ),
+                DemoBusinessPartner.DemoSigningRule.SINGLE_SIGNATURE,
+                List.of(
+                    new DemoBusinessPartner.DemoSignatory(
+                        "Suspended",
+                        "Partner",
+                        "+41798888888",
+                        "suspended.partner@demo.local"
+                    )
+                ),
+                null,
+                "+41798888888",
+                null,
+                List.of(
+                    new DemoBusinessPartner.DemoIdentifier(
+                        UUID.fromString("88888888-8888-4444-8888-888888888880"),
+                        "did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880",
+                        "Suspended Partner DID",
+                        "{\"versionId\":\"1-QmYE7UNXMiwmmQYW3yeAqcQaSf72ZqcekQt2LsJdWXtT89\",\"versionTime\":\"2026-12-24T09:11:22Z\",\"parameters\":{\"method\":\"did:webvh:1.0\",\"scid\":\"QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA\",\"updateKeys\":[\"z6MkjbZPwogezHGsQMbM5CeXcVNMrqNBvhfLxMLpgQcevQbc\"],\"portable\":false},\"state\":{\"id\":\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880\",\"profile_version\":\"swiss-profile-anchor:1.0.0\",\"authentication\":[\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880#auth-key-01\"],\"assertionMethod\":[\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880#assert-key-01\"],\"verificationMethod\":[{\"id\":\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880#auth-key-01\",\"controller\":\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880\",\"type\":\"JsonWebKey2020\",\"publicKeyJwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"kid\":\"auth-key-01\",\"x\":\"UF5zvp1TpsPmsejaPG3ZnYPCGTjFDaw-kQh8jutXEeA\",\"y\":\"j5oU3GX7_yXzPSdLxF2wcmDQk0Wswtpwj7MMJxxUOFs\"}},{\"id\":\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880#assert-key-01\",\"controller\":\"did:webvh:QmdMvfpmkqnFHNEAqiT1kZTA96goQoJBuHJDnvheSz2MeA:localhost%3A8190:api:v1:did:88888888-8888-4444-8888-888888888880\",\"type\":\"JsonWebKey2020\",\"publicKeyJwk\":{\"kty\":\"EC\",\"crv\":\"P-256\",\"kid\":\"assert-key-01\",\"x\":\"eFDOlBiee8UyzWuw4GMjlpUo0YOz0AjSdYfq6H4Gt0s\",\"y\":\"-SYllpZNS2QZx86AMsIk4B8IoxP9XHX31ruH03vwVYg\"}}]},\"proof\":[{\"type\":\"DataIntegrityProof\",\"cryptosuite\":\"eddsa-jcs-2022\",\"created\":\"2026-12-24T09:11:22Z\",\"verificationMethod\":\"did:key:z6MkjbZPwogezHGsQMbM5CeXcVNMrqNBvhfLxMLpgQcevQbc#z6MkjbZPwogezHGsQMbM5CeXcVNMrqNBvhfLxMLpgQcevQbc\",\"proofPurpose\":\"assertionMethod\",\"proofValue\":\"z5S1EQhyi32z5p39nVNW8WTrKu5kQWDwtGF8XbiKkBXERdWT9nb6xgQ6k2Fp5657oLwjfVgg3e7FpzrkdLRpwrQNU\"}]}",
+                        true
+                    )
+                ),
+                List.of(
+                    new DemoBusinessPartner.DemoTrustOnboarding(
+                        UUID.fromString("88888888-8888-4444-8888-888888888881"),
+                        DemoBusinessPartner.DemoTrustOnboarding.DemoTrustOnboardingSubmissionStatus.SUCCEEDED,
+                        List.of(
+                            new DemoBusinessPartner.DemoTrustOnboarding.DemoTrustOnboardingSubmissionDocument(
+                                "Declaration of intent.pdf",
+                                TRUST_ONBOARDING_DECLARATION_OF_INTENT,
+                                "something"
+                            ),
+                            new DemoBusinessPartner.DemoTrustOnboarding.DemoTrustOnboardingSubmissionDocument(
+                                "vertrag-x.pdf",
+                                TRUST_ONBOARDING_OTHER,
+                                "something"
+                            )
+                        ),
+                        new DemoBusinessPartner.DemoTrustOnboarding.DemoTrustOnboardingTask(
+                            UUID.fromString("88888888-8888-4444-8888-888888888882"),
+                            DemoBusinessPartner.DemoTrustOnboarding.DemoTrustOnboardingTask.DemoTrustTaskStatus.ACCEPTED,
+                            Instant.now().minus(5, ChronoUnit.DAYS),
+                            Instant.now().minus(35, ChronoUnit.DAYS)
+                        )
+                    )
+                ),
+                DemoBusinessPartner.DemoBusinessPartnerIdentity.of(
+                    DemoBusinessPartner.DemoBusinessPartnerIdentity.DemoBusinessPartnerIdentityStatus.SUSPENDED,
+                    List.of(),
+                    List.of()
+                )
+            )
         );
 
         public final DemoBusinessPartner bp;
@@ -1420,6 +1498,7 @@ public class DemoData {
             public enum DemoBusinessPartnerIdentityStatus {
                 DEACTIVATED,
                 ACTIVE,
+                SUSPENDED,
             }
 
             public record DemoProtectedVerificationAuthorization(UUID id, DemoProtectedVerificationField field) {

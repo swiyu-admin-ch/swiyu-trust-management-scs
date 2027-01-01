@@ -34,6 +34,7 @@ const DEFAULT_SORT_COLUMN = 'name';
 const STATUS_TRANSLATION_KEY: Record<BusinessPartnerViewListItem.StatusEnum | 'NOT_ONBOARDED', string> = {
   ACTIVE: _('businessPartner.list.status.ACTIVE'),
   DEACTIVATED: _('businessPartner.list.status.DEACTIVATED'),
+  SUSPENDED: _('businessPartner.list.status.SUSPENDED'),
   NOT_ONBOARDED: _('businessPartner.list.status.NOT_ONBOARDED')
 };
 

@@ -12,6 +12,7 @@ public class TiBusinessPartnerIdentityEventMapper {
         return switch (status) {
             case DEACTIVATED -> BusinessPartnerIdentityStatus.DEACTIVATED;
             case ACTIVE -> BusinessPartnerIdentityStatus.ACTIVE;
+            case SUSPENDED -> BusinessPartnerIdentityStatus.SUSPENDED;
         };
     }
 }

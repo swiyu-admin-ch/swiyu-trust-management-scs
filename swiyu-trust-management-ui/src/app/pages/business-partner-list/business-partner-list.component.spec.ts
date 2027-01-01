@@ -137,6 +137,7 @@ describe('BusinessPartnerListComponent', () => {
       'businessPartner.list.status.NOT_ONBOARDED'
     );
     expect(component.statusKey(partner)).toBe('businessPartner.list.status.ACTIVE');
+    expect(component.statusKey({...partner, status: 'SUSPENDED'})).toBe('businessPartner.list.status.SUSPENDED');
   });
 
   it('shows the empty state when there are no results', () => {

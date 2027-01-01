@@ -23,7 +23,8 @@ export interface BusinessPartnerViewListItem {
 export namespace BusinessPartnerViewListItem {
   export const StatusEnum = {
     Deactivated: 'DEACTIVATED',
-    Active: 'ACTIVE'
+    Active: 'ACTIVE',
+    Suspended: 'SUSPENDED'
   } as const;
   export type StatusEnum = (typeof StatusEnum)[keyof typeof StatusEnum];
 }

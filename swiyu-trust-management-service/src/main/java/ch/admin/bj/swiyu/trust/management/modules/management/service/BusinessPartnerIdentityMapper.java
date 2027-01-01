@@ -206,6 +206,7 @@ public class BusinessPartnerIdentityMapper {
         return switch (status) {
             case ACTIVE -> BusinessPartnerIdentityStatusDto.ACTIVE;
             case DEACTIVATED -> BusinessPartnerIdentityStatusDto.DEACTIVATED;
+            case SUSPENDED -> BusinessPartnerIdentityStatusDto.SUSPENDED;
         };
     }
 
@@ -215,6 +216,7 @@ public class BusinessPartnerIdentityMapper {
         return switch (status) {
             case ACTIVE -> BusinessPartnerIdentityStatus.ACTIVE;
             case DEACTIVATED -> BusinessPartnerIdentityStatus.DEACTIVATED;
+            case SUSPENDED -> BusinessPartnerIdentityStatus.SUSPENDED;
         };
     }
 }

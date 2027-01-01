@@ -170,6 +170,7 @@
   "businessPartner.list.status.ACTIVE": "Attivato",
   "businessPartner.list.status.DEACTIVATED": "Disattivato",
   "businessPartner.list.status.NOT_ONBOARDED": "Non ancora integrato",
+  "businessPartner.list.status.SUSPENDED": "Sospeso",
   "deleteTask.back": "Torna alle attività",
   "deleteTask.hardDeleteDueAt": "Cancellazione irreversibile prevista",
   "deleteTask.history": "Cronologia",
